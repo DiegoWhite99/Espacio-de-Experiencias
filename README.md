@@ -1,16 +1,17 @@
 # Espacio de Experiencias · Divergency IA
 
-Laboratorio 3D interactivo donde **Diver**, el agente de Divergency IA, recibe a los visitantes y les presenta los robots del laboratorio en vitrinas. La gente escanea un código QR, entra desde el celular y **responde tres preguntas con su voz**.
+Presentación interactiva donde **Diver**, el agente de Divergency IA, recibe a los visitantes y les presenta los robots del laboratorio. La gente escanea un código QR, entra desde el celular, desliza las diapositivas y **responde tres preguntas con su voz**. La presentación es plana (diapositivas); **solo Diver y los robots son 3D**.
 
 **Sitio:** https://diegowhite99.github.io/Espacio-de-Experiencias/
 **Afiche con QR para imprimir:** https://diegowhite99.github.io/Espacio-de-Experiencias/qr.html
 
 ## Qué incluye
 
-- **Diver en 3D**, modelado a partir de su imagen oficial (`src/img/diver.jpeg`): saluda, parpadea, habla (mueve la boca), camina entre vitrinas y señala cada robot mientras lo presenta.
-- **Presentación con voz**: «¡Hola! Soy Diver, el agente de Divergency IA. ¡En el laboratorio hacemos que las cosas tomen vida!». Usa la voz del navegador, sin servicios pagos.
-- **Vitrinas 3D** con la información de cada proyecto.
-- **Tres preguntas por voz**, visibles en pantalla: Diver las hace en voz alta y el visitante responde hablando (reconocimiento de voz del navegador). Respuestas anónimas, asociadas al robot. Si el navegador no tiene micrófono o reconocimiento de voz, aparece una caja para escribir.
+- **Diapositivas**: bienvenida → una por cada robot → «Tu opinión». Se pasan deslizando el dedo, con las flechas o con los puntos (en computador también con el teclado).
+- **Diver en 3D**, modelado a partir de su imagen oficial (`src/img/diver.jpeg`), es el presentador: saluda, parpadea, habla moviendo la boca al ritmo de su voz, viaja de un lado a otro de la pantalla y señala cada robot mientras lo presenta.
+- **Robots en 3D** que giran solos y se pueden girar arrastrando con el dedo.
+- **Voz de Diver**: voz masculina pregrabada (ver «La voz de Diver»). Si faltan los audios, usa la voz del navegador, eligiendo una masculina cuando existe.
+- **Tres preguntas por voz**, visibles en pantalla: Diver las hace en voz alta y el visitante responde hablando (reconocimiento de voz del navegador). **No se piden datos personales**: las respuestas son anónimas y van asociadas al robot. Si el navegador no tiene micrófono o reconocimiento de voz, aparece una caja para escribir.
 - **Pensado para celular**: vertical y horizontal, pantallas pequeñas, áreas seguras del iPhone, y calidad gráfica que se ajusta sola en equipos lentos.
 - **Página de QR** (`qr.html`) para descargar el código o imprimir un afiche.
 
@@ -21,16 +22,34 @@ Todo está en **`src/config.js`**:
 | Qué | Dónde |
 | --- | --- |
 | Lo que dice Diver al entrar | `SITE.saludo` |
+| Otras frases de Diver | `src/guion.js` |
 | Nombre, descripción, etiquetas y color de cada robot | `PROYECTOS` |
 | Imagen o modelo 3D de cada robot | `imagen` / `modelo` (archivos en `public/assets/robots/`) |
 | Las tres preguntas | `PREGUNTAS` |
 | A dónde llegan las respuestas | `CAPTURA` (ver abajo) |
 
-Puedes agregar más proyectos al arreglo `PROYECTOS`: las vitrinas se acomodan solas en arco.
+Puedes agregar más robots al arreglo `PROYECTOS`: cada uno tiene su diapositiva. Si cambias algo que dice Diver, vuelve a generar su voz (`npm run voz`).
+
+## La voz de Diver
+
+Para que Diver suene igual en todos los celulares (muchos Android solo traen voz de mujer en el navegador), sus frases se pregraban en MP3 con una voz masculina de calidad:
+
+1. Crea un archivo `.env` en la raíz del proyecto (nunca se sube a git) con **una** de estas opciones:
+   ```bash
+   # ElevenLabs (recomendado): elige una voz masculina latina en su biblioteca y copia su ID
+   ELEVENLABS_API_KEY=tu_clave
+   ELEVENLABS_VOICE_ID=id_de_la_voz
+
+   # u OpenAI
+   VOZ_MOTOR=openai
+   OPENAI_API_KEY=tu_clave
+   ```
+2. Ejecuta `npm run voz` (necesita `ffmpeg`). Genera `public/audio/voz/*.mp3` y su `manifest.json`; solo vuelve a grabar las frases que cambiaron.
+3. Publica como siempre.
 
 ## Recibir las respuestas
 
-Por defecto está en **modo demo** (`tipo: 'local'`): las respuestas quedan solo en el celular del visitante. Para recibirlos en una hoja de Google, sigue [integraciones/google-sheets/README.md](integraciones/google-sheets/README.md) (unos 5 minutos, gratis).
+Por defecto está en **modo demo** (`tipo: 'local'`): las respuestas quedan solo en el celular del visitante. Para recibirlas en una hoja de Google, sigue [integraciones/google-sheets/README.md](integraciones/google-sheets/README.md) (unos 5 minutos, gratis).
 
 ## Trabajar en el computador
 
@@ -55,18 +74,20 @@ npm run publicar                                             # actualiza el siti
 ```
 index.html                 Página principal
 qr.html                    Afiche con el código QR
-src/config.js              ← Textos, proyectos y preguntas
-src/main.js                Flujo de la experiencia (saludo, recorrido, panel)
+src/config.js              ← Textos, robots y preguntas
+src/guion.js               Todo lo que dice Diver (se pregraba con npm run voz)
+src/main.js                Diapositivas, navegación y Diver presentador
+src/scene/Visor3D.js       Un solo lienzo 3D que dibuja cada modelo en su lugar de la página
+src/scene/vistas.js        Vista de Diver y vista giratoria de cada robot
 src/scene/Diver.js         Diver en 3D
-src/scene/Vitrina.js       Vitrina (pedestal, vidrio, luz, etiqueta, contenido)
-src/scene/RobotEjemplo.js  Robots de ejemplo mientras llegan las imágenes reales
-src/scene/Entorno.js       Laboratorio (piso, paredes, luces, partículas)
-src/scene/Experiencia.js   Cámara, recorrido y toques
-src/ui/voz.js              Voz de Diver y reconocimiento de voz
+src/scene/RobotEjemplo.js  Robots de ejemplo mientras llegan los modelos reales
+src/ui/voz.js              Voz de Diver (audios pregrabados o navegador) y reconocimiento de voz
 src/ui/encuesta.js         Las tres preguntas por voz
 src/ui/envio.js            Envío de respuestas (demo, Google Sheets o API)
 public/img/                Imágenes de Diver optimizadas para web
 public/assets/robots/      Imágenes o modelos de los robots
+public/audio/voz/          Voz pregrabada de Diver
+scripts/                   Publicar el sitio y generar la voz
 integraciones/             Google Sheets (Apps Script)
 ```
 

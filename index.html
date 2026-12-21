@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#e9eef5" />
+    <meta name="theme-color" content="#eef2f8" />
     <title>Espacio de Experiencias · Divergency IA</title>
-    <meta name="description" content="Conoce los robots del laboratorio Divergency IA en un espacio 3D interactivo. Diver, nuestro agente, te los presenta." />
+    <meta name="description" content="Conoce los robots del laboratorio Divergency IA. Diver, nuestro agente, te los presenta y conversa contigo por voz." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Espacio de Experiencias · Divergency IA" />
     <meta property="og:description" content="¡Hola, soy Diver! En el laboratorio hacemos que las cosas tomen vida. Entra y conoce nuestros robots." />
@@ -17,123 +17,126 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body>
-    <canvas id="escena" aria-label="Laboratorio 3D con Diver y las vitrinas de robots"></canvas>
-
-    <!-- ============ PANTALLA DE INICIO ============ -->
-    <section id="inicio" class="inicio" aria-labelledby="inicio-titulo">
-      <div class="inicio__tarjeta">
-        <div class="inicio__retrato">
-          <picture>
-            <source srcset="/img/diver-portada.webp" type="image/webp" />
-            <img src="/img/diver-portada.jpg" alt="Diver, el agente de Divergency IA, saludando" width="720" height="960" />
-          </picture>
-        </div>
-        <div class="inicio__contenido">
-          <p class="marca"><span class="marca__punto"></span><span data-texto="laboratorio">Divergency IA</span></p>
-          <h1 id="inicio-titulo" class="inicio__titulo">Espacio de <span>Experiencias</span></h1>
-          <p class="inicio__texto">Conoce los robots que creamos en el laboratorio. <strong data-texto="agente">Diver</strong> será tu guía.</p>
-          <div class="carga" role="progressbar" aria-label="Cargando el laboratorio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="carga__barra"></div>
-          </div>
-          <button id="btn-entrar" class="btn btn--primario btn--grande" disabled>Preparando el laboratorio…</button>
-          <p class="inicio__nota"><i data-icono="sonido"></i> Sube el volumen: Diver te va a hablar</p>
-          <p id="inicio-error" class="inicio__error" hidden></p>
-        </div>
-      </div>
-    </section>
-
+  <body class="sin-iniciar" data-diapositiva="bienvenida">
     <!-- ============ BARRA SUPERIOR ============ -->
-    <header id="barra" class="barra" hidden>
-      <button id="btn-marca" class="barra__marca" aria-label="Volver con Diver">
-        <img src="/img/diver-avatar.webp" alt="" width="40" height="40" />
+    <header class="barra">
+      <div class="barra__marca">
+        <img src="/img/diver-avatar.webp" alt="" width="38" height="38" />
         <span>
           <strong data-texto="laboratorio">Divergency IA</strong>
           <small data-texto="titulo">Espacio de Experiencias</small>
         </span>
-      </button>
+      </div>
       <div class="barra__acciones">
         <button id="btn-sonido" class="btn-icono" aria-pressed="false" aria-label="Silenciar a Diver"><i data-icono="sonido"></i></button>
-        <button id="btn-participar" class="btn btn--primario btn--chico" aria-label="Responder las preguntas con mi voz"><i data-icono="microfono"></i><span>Opinar</span></button>
+        <button id="btn-opinar" class="btn btn--primario btn--chico" aria-label="Opinar con mi voz"><i data-icono="microfono"></i><span>Opinar</span></button>
       </div>
     </header>
 
-    <!-- ============ DIÁLOGO DE DIVER ============ -->
-    <div id="dialogo" class="dialogo" hidden>
-      <div class="dialogo__cabecera">
-        <span class="dialogo__avatar"><img src="/img/diver-avatar.webp" alt="" width="44" height="44" /></span>
-        <span class="dialogo__nombre" data-texto="agente">Diver</span>
-        <span class="dialogo__ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <!-- ============ PRESENTACIÓN (diapositivas planas) ============ -->
+    <main id="presentacion" class="presentacion" aria-roledescription="presentación">
+      <div id="diapositivas" class="diapositivas">
+        <!-- Bienvenida -->
+        <section class="diapositiva diapositiva--bienvenida" data-tipo="bienvenida" aria-label="Bienvenida">
+          <div class="ancla-diver"></div>
+          <div class="bienvenida">
+            <p class="marca"><span class="marca__punto"></span><span data-texto="laboratorio">Divergency IA</span></p>
+            <h1 class="bienvenida__titulo">Espacio de <span>Experiencias</span></h1>
+            <div class="globo" id="globo">
+              <p class="globo__nombre"><span data-texto="agente">Diver</span><span class="globo__ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></span></p>
+              <p id="globo-texto" class="globo__texto" aria-hidden="true">Conoce los robots que creamos en el laboratorio. Yo seré tu guía.</p>
+              <p id="globo-lector" class="solo-lector" aria-live="polite"></p>
+            </div>
+            <div id="bienvenida-acciones" class="bienvenida__acciones">
+              <button id="btn-comenzar" class="btn btn--primario btn--grande" disabled>
+                <span class="carga" aria-hidden="true"><span class="carga__barra"></span></span>
+                <span class="btn__texto">Preparando…</span>
+              </button>
+            </div>
+            <p class="bienvenida__nota"><i data-icono="sonido"></i> Sube el volumen: Diver te va a hablar</p>
+          </div>
+        </section>
+
+        <!-- Aquí se insertan las diapositivas de los robots (plantilla abajo) -->
+
+        <!-- Tu opinión: conversación por voz -->
+        <section class="diapositiva diapositiva--preguntas" data-tipo="preguntas" aria-label="Tu opinión">
+          <div class="ancla-diver"></div>
+          <div id="encuesta" class="encuesta">
+            <div class="encuesta__cabecera">
+              <p class="kicker">Conversa con Diver · por voz</p>
+              <h2 id="encuesta-titulo">Tu opinión</h2>
+            </div>
+            <p id="encuesta-demo" class="aviso-demo" hidden>Modo demo: las respuestas se guardan solo en este dispositivo.</p>
+
+            <div id="encuesta-elegir" class="encuesta__elegir" hidden>
+              <div id="encuesta-robots" class="chips"></div>
+            </div>
+
+            <ol id="encuesta-preguntas" class="preguntas" aria-live="polite"></ol>
+
+            <div id="encuesta-control" class="encuesta__control">
+              <button id="encuesta-mic" class="mic-grande" data-estado="hablando" aria-label="Micrófono"><i data-icono="microfono"></i></button>
+              <p id="encuesta-estado" class="encuesta__estado" aria-live="polite"></p>
+              <button id="encuesta-saltar" class="enlace encuesta__saltar" hidden>Saltar esta pregunta</button>
+              <form id="encuesta-texto" class="encuesta__texto" hidden>
+                <input name="respuesta" autocomplete="off" maxlength="600" placeholder="Escribe tu respuesta…" aria-label="Escribe tu respuesta" />
+                <button class="btn btn--primario btn--chico" aria-label="Enviar respuesta"><i data-icono="enviar"></i></button>
+              </form>
+            </div>
+
+            <div id="encuesta-fin" class="encuesta__fin" hidden>
+              <div class="encuesta__fin-icono"><i data-icono="check"></i></div>
+              <p id="encuesta-fin-texto"></p>
+              <div class="encuesta__fin-acciones">
+                <button id="encuesta-reintentar" class="btn btn--primario" hidden>Reintentar</button>
+                <button id="encuesta-otro" class="btn btn--primario">Opinar sobre otro robot</button>
+                <button id="encuesta-volver" class="btn btn--secundario">Ver los robots</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-      <p id="dialogo-texto" class="dialogo__texto" aria-hidden="true"></p>
-      <p id="dialogo-lector" class="solo-lector" aria-live="polite"></p>
-      <div id="dialogo-acciones" class="dialogo__acciones"></div>
+    </main>
+
+    <template id="plantilla-robot">
+      <section class="diapositiva diapositiva--robot" data-tipo="robot">
+        <div class="ancla-diver"></div>
+        <div class="robot__escenario">
+          <span class="robot__numero" aria-hidden="true"></span>
+          <div class="robot__visor" role="img"></div>
+          <p class="robot__pista"><i data-icono="girar"></i> Arrastra para girar</p>
+        </div>
+        <div class="robot__info">
+          <p class="kicker robot__kicker"></p>
+          <h2 class="robot__nombre"></h2>
+          <p class="robot__subtitulo"></p>
+          <ul class="etiquetas"></ul>
+          <p class="robot__descripcion"></p>
+          <div class="robot__acciones">
+            <button class="btn btn--primario robot__opinar"><i data-icono="microfono"></i>Opinar con mi voz</button>
+            <button class="btn btn--secundario robot__escuchar"><i data-icono="sonido"></i><span>Escuchar</span></button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- Diver en 3D: el presentador. Se mueve al lugar que le asigna cada diapositiva. -->
+    <div id="diver-lugar" class="diver-lugar" role="button" tabindex="-1" aria-label="Diver, el agente de Divergency IA">
+      <img class="diver-lugar__respaldo" src="/img/diver-portada.webp" alt="" hidden />
     </div>
 
-    <!-- ============ PANEL DEL PROYECTO ============ -->
-    <aside id="panel" class="panel" hidden aria-labelledby="panel-nombre">
-      <button id="panel-cerrar" class="btn-icono panel__cerrar" aria-label="Cerrar detalle"><i data-icono="cerrar"></i></button>
-      <p id="panel-kicker" class="kicker"></p>
-      <h2 id="panel-nombre" class="panel__nombre"></h2>
-      <p id="panel-subtitulo" class="panel__subtitulo"></p>
-      <ul id="panel-etiquetas" class="etiquetas"></ul>
-      <p id="panel-descripcion" class="panel__descripcion"></p>
-      <button id="panel-mas" class="panel__mas" aria-expanded="false" aria-controls="panel-descripcion">Leer más</button>
-      <div class="panel__acciones">
-        <button id="panel-participar" class="btn btn--primario"><i data-icono="microfono"></i><span class="txt-largo">Opinar con mi voz</span><span class="txt-corto">Opinar con voz</span></button>
-        <button id="panel-escuchar" class="btn btn--secundario"><i data-icono="sonido"></i><span>Escuchar</span></button>
-      </div>
-    </aside>
+    <!-- Lienzo 3D único (Diver y robots) -->
+    <canvas id="lienzo3d" class="lienzo3d" aria-hidden="true"></canvas>
 
-    <!-- ============ NAVEGACIÓN ============ -->
-    <nav id="navegacion" class="navegacion" hidden aria-label="Recorrido por las vitrinas">
-      <button id="nav-anterior" class="btn-icono" aria-label="Robot anterior"><i data-icono="izquierda"></i></button>
-      <button id="nav-inicio" class="btn-icono" aria-label="Volver con Diver"><i data-icono="casa"></i></button>
-      <div id="nav-puntos" class="navegacion__puntos"></div>
-      <button id="nav-siguiente" class="btn-icono" aria-label="Robot siguiente"><i data-icono="derecha"></i></button>
+    <!-- ============ CONTROLES DE LA PRESENTACIÓN ============ -->
+    <nav class="controles" aria-label="Diapositivas">
+      <button id="btn-anterior" class="btn-icono" aria-label="Anterior"><i data-icono="izquierda"></i></button>
+      <div id="puntos" class="puntos"></div>
+      <button id="btn-siguiente" class="btn-icono" aria-label="Siguiente"><i data-icono="derecha"></i></button>
     </nav>
 
     <div id="aviso" class="aviso" role="status" hidden></div>
-
-    <!-- ============ TRES PREGUNTAS POR VOZ ============ -->
-    <section id="encuesta" class="encuesta" hidden aria-labelledby="encuesta-titulo">
-      <div class="encuesta__cabecera">
-        <img src="/img/diver-avatar.webp" alt="" width="48" height="48" />
-        <div>
-          <p class="kicker">Responde con tu voz</p>
-          <h2 id="encuesta-titulo">3 preguntas</h2>
-        </div>
-        <button id="encuesta-cerrar" class="btn-icono" aria-label="Cerrar las preguntas"><i data-icono="cerrar"></i></button>
-      </div>
-      <p id="encuesta-demo" class="aviso-demo" hidden>Modo demo: las respuestas se guardan solo en este dispositivo.</p>
-
-      <div id="encuesta-elegir" class="encuesta__elegir" hidden>
-        <div id="encuesta-robots" class="chips"></div>
-      </div>
-
-      <ol id="encuesta-preguntas" class="preguntas" aria-live="polite"></ol>
-
-      <div id="encuesta-control" class="encuesta__control">
-        <button id="encuesta-mic" class="mic-grande" data-estado="hablando" aria-label="Micrófono"><i data-icono="microfono"></i></button>
-        <p id="encuesta-estado" class="encuesta__estado" aria-live="polite"></p>
-        <button id="encuesta-saltar" class="enlace encuesta__saltar" hidden>Saltar esta pregunta</button>
-        <form id="encuesta-texto" class="encuesta__texto" hidden>
-          <input name="respuesta" autocomplete="off" maxlength="600" placeholder="Escribe tu respuesta…" aria-label="Escribe tu respuesta" />
-          <button class="btn btn--primario btn--chico" aria-label="Enviar respuesta"><i data-icono="enviar"></i></button>
-        </form>
-      </div>
-
-      <div id="encuesta-fin" class="encuesta__fin" hidden>
-        <div class="encuesta__fin-icono"><i data-icono="check"></i></div>
-        <p id="encuesta-fin-texto"></p>
-        <div class="encuesta__fin-acciones">
-          <button id="encuesta-reintentar" class="btn btn--primario" hidden>Reintentar</button>
-          <button id="encuesta-otro" class="btn btn--primario">Opinar sobre otro robot</button>
-          <button id="encuesta-listo" class="btn btn--secundario">Seguir explorando</button>
-        </div>
-      </div>
-      <p class="encuesta__nota">Tus respuestas son anónimas.</p>
-    </section>
 
     <noscript>Activa JavaScript para entrar al Espacio de Experiencias.</noscript>
     <script type="module" src="/src/main.js"></script>

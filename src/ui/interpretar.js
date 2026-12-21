@@ -1,4 +1,7 @@
-/** Ayudas para interpretar respuestas habladas. */
+/**
+ * Interpreta lo que dice el visitante (texto del reconocimiento de voz).
+ * Cada función devuelve { ok: true, valor } o { ok: false }.
+ */
 
 export const normalizar = (t) =>
   (t || '')
@@ -9,19 +12,21 @@ export const normalizar = (t) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const AFIRMATIVO = /\b(si|sip|claro|dale|ok|okay|vale|de acuerdo|por supuesto|obvio|seguro|definitivamente|lo compraria|me encantaria|me gustaria|tal vez si|depende)\b/;
-const NEGATIVO = /\b(no|nop|nel|para nada|nunca|jamas|tampoco|no lo compraria|mejor no)\b/;
+export const capitalizar = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
-/** Clasifica una respuesta como 'Sí', 'No' o 'Depende'. */
+/** Respuesta libre: cualquier texto con algo de contenido. */
+export function extraerRespuesta(texto) {
+  const t = (texto || '').trim();
+  return t.length >= 2 ? { ok: true, valor: capitalizar(t) } : { ok: false };
+}
+
+/** Clasifica «¿comprarías…?» como Sí / No / Depende. */
 export function clasificarSiNo(texto) {
   const t = normalizar(texto);
   if (!t) return '';
   if (/\b(depende|tal vez|quiza|quizas|a lo mejor|puede ser|no se)\b/.test(t)) return 'Depende';
   if (/^(no|nop|nel)\b/.test(t) || /\bno (lo |la )?compraria\b/.test(t)) return 'No';
-  if (AFIRMATIVO.test(t)) return 'Sí';
-  if (NEGATIVO.test(t)) return 'No';
+  if (/\b(si|claro|obvio|seguro|definitivamente|lo compraria|me encantaria|me gustaria|por supuesto)\b/.test(t)) return 'Sí';
+  if (/\b(no|nunca|jamas|para nada)\b/.test(t)) return 'No';
   return 'Depende';
 }
-
-/** Deja la primera letra en mayúscula. */
-export const capitalizar = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);

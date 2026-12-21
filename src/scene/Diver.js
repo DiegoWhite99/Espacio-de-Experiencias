@@ -57,6 +57,7 @@ export class Diver {
     this.puntero = new THREE.Vector2();
     this.hablando = false;
     this.escuchando = false;
+    this.nivelVoz = null; // función 0–1 con el volumen de la voz
     this.presentando = 0; // -1 izquierda, 1 derecha, 0 nada (lado de la vitrina, visto desde Diver)
     this.tSaludo = 0;
     this.tCelebrar = 0;
@@ -479,10 +480,10 @@ export class Diver {
     for (const ojo of this.ojos) ojo.scale.y = amortiguar(ojo.scale.y, escalaOjo, 35, dt);
 
     // ---- Boca ----
-    const apertura = this.hablando
-      ? 0.25 + Math.abs(Math.sin(t * 13) * 0.45 + Math.sin(t * 21) * 0.3)
-      : 0.01;
-    this.bocaAbierta.scale.y = amortiguar(this.bocaAbierta.scale.y, apertura, 20, dt);
+    // La boca sigue el volumen real de la voz (o una oscilación si no hay medición)
+    const nivel = this.hablando ? (this.nivelVoz ? this.nivelVoz() : 0.25 + Math.abs(Math.sin(t * 13) * 0.45 + Math.sin(t * 21) * 0.3)) : 0;
+    const apertura = this.hablando ? 0.06 + Math.min(1, nivel) * 0.95 : 0.01;
+    this.bocaAbierta.scale.y = amortiguar(this.bocaAbierta.scale.y, apertura, 25, dt);
 
     // ---- Luces ----
     const pulso = 0.5 + Math.sin(t * 3) * 0.5;

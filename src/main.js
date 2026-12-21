@@ -1,83 +1,327 @@
 import './styles.css';
 import { SITE, PROYECTOS } from './config.js';
+import { FRASES, presentacionRobot } from './guion.js';
 import { $, $$, esperar, icono, mostrar, ocultar, pintarIconos, movimientoReducido } from './ui/dom.js';
 import * as voz from './ui/voz.js';
 import { iniciarEncuesta } from './ui/encuesta.js';
 
-// ---------------------------------------------------------------
-//  Textos desde la configuración
-// ---------------------------------------------------------------
+/* ---------------------------------------------------------------
+ *  Presentación plana con diapositivas:
+ *    Bienvenida → un robot por diapositiva → Tu opinión (por voz)
+ *  Diver (3D) es el presentador: viaja al lugar que le reserva cada diapositiva.
+ * --------------------------------------------------------------- */
+
 pintarIconos();
 const TEXTOS = { laboratorio: SITE.laboratorio, agente: SITE.agente, titulo: SITE.titulo };
 for (const el of $$('[data-texto]')) el.textContent = TEXTOS[el.dataset.texto] ?? el.textContent;
 document.title = `${SITE.titulo} · ${SITE.laboratorio}`;
 
 const ui = {
-  inicio: $('#inicio'),
-  btnEntrar: $('#btn-entrar'),
-  carga: $('.carga'),
-  barraCarga: $('.carga__barra'),
-  errorInicio: $('#inicio-error'),
-  barra: $('#barra'),
+  presentacion: $('#presentacion'),
+  pista: $('#diapositivas'),
+  diverLugar: $('#diver-lugar'),
+  globo: $('#globo'),
+  globoTexto: $('#globo-texto'),
+  globoLector: $('#globo-lector'),
+  acciones: $('#bienvenida-acciones'),
+  btnComenzar: $('#btn-comenzar'),
   btnSonido: $('#btn-sonido'),
-  dialogo: $('#dialogo'),
-  dialogoTexto: $('#dialogo-texto'),
-  dialogoLector: $('#dialogo-lector'),
-  dialogoAcciones: $('#dialogo-acciones'),
-  panel: $('#panel'),
-  nav: $('#navegacion'),
-  puntos: $('#nav-puntos'),
+  btnOpinar: $('#btn-opinar'),
+  puntos: $('#puntos'),
+  anterior: $('#btn-anterior'),
+  siguiente: $('#btn-siguiente'),
   aviso: $('#aviso'),
 };
 
-// Debe coincidir con las media queries del panel lateral en styles.css
-const PANEL_LATERAL = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 540px)');
-
-let exp = null;
-let estado = 'carga'; // 'intro' | 'proyecto'
-let actual = -1;
-let saludoTerminado = false;
-let turnoPresentacion = 0;
+// Debe coincidir con la media query de columnas en styles.css
+const COLUMNAS = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 540px)');
 
 // ---------------------------------------------------------------
-//  Tres preguntas por voz
+//  Diapositivas de los robots (desde la plantilla)
+// ---------------------------------------------------------------
+const plantilla = $('#plantilla-robot');
+const preguntasDiapo = $('.diapositiva--preguntas');
+const robots = PROYECTOS.map((p, i) => {
+  const nodo = plantilla.content.firstElementChild.cloneNode(true);
+  const num = String(i + 1).padStart(2, '0');
+  nodo.style.setProperty('--acento-proyecto', p.color);
+  nodo.setAttribute('aria-label', p.nombre);
+  $('.robot__escenario', nodo).style.setProperty('--acento-proyecto', p.color);
+  $('.robot__numero', nodo).textContent = num;
+  $('.robot__visor', nodo).setAttribute('aria-label', `Modelo 3D de ${p.nombre}. Arrastra para girarlo.`);
+  $('.robot__kicker', nodo).textContent = `Robot ${num} de ${String(PROYECTOS.length).padStart(2, '0')}`;
+  $('.robot__nombre', nodo).textContent = p.nombre;
+  $('.robot__subtitulo', nodo).textContent = p.subtitulo || '';
+  $('.robot__descripcion', nodo).textContent = p.descripcion;
+  $('.etiquetas', nodo).replaceChildren(...(p.etiquetas || []).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('.robot__opinar', nodo).addEventListener('click', () => irAPreguntas(p));
+  $('.robot__escuchar', nodo).addEventListener('click', () => alternarEscuchar(i));
+  ui.pista.insertBefore(nodo, preguntasDiapo);
+  $('.robot__escuchar', nodo).setAttribute('aria-label', 'Escuchar la presentación');
+  return { nodo, visor: $('.robot__visor', nodo), escuchar: $('.robot__escuchar', nodo) };
+});
+pintarIconos();
+
+const diapositivas = $$('.diapositiva', ui.pista);
+const ULTIMA = diapositivas.length - 1;
+const tipo = (i) => diapositivas[i]?.dataset.tipo;
+const robotDe = (i) => (tipo(i) === 'robot' ? i - 1 : -1);
+
+let actual = 0;
+let iniciado = false;
+let diver = null;
+let proyectoParaOpinar = null;
+let yaPresento = false;
+let turnoDiapositiva = 0;
+
+// ---------------------------------------------------------------
+//  Conversación por voz (diapositiva «Tu opinión»)
 // ---------------------------------------------------------------
 const encuesta = iniciarEncuesta({
-  alAbrir: (proyecto) => {
-    // Diver se va junto al robot sobre el que se pregunta
-    dlg.turno++;
-    turnoPresentacion++;
-    ocultar(ui.dialogo);
-    ocultar(ui.panel);
-    ocultar(ui.nav);
-    if (proyecto) {
-      const i = PROYECTOS.indexOf(proyecto);
-      if (estado !== 'proyecto' || actual !== i) {
-        estado = 'proyecto';
-        actual = i;
-        llenarPanel(i);
-        actualizarNav();
-        exp.irA(i);
+  alEscuchar: (escuchando) => diver && (diver.escuchando = escuchando),
+  alEnviar: () => diver?.celebrar(),
+  alOtroRobot: (i) => encuesta.iniciar(PROYECTOS[i]),
+  alVolver: () => irA(1),
+});
+
+function irAPreguntas(proyecto = null) {
+  proyectoParaOpinar = proyecto;
+  if (actual === ULTIMA) encuesta.iniciar(proyecto);
+  else irA(ULTIMA);
+}
+ui.btnOpinar.addEventListener('click', () => irAPreguntas(robotDe(actual) >= 0 ? PROYECTOS[robotDe(actual)] : null));
+
+// ---------------------------------------------------------------
+//  Navegación
+// ---------------------------------------------------------------
+ui.puntos.replaceChildren(
+  ...diapositivas.map((d, i) => {
+    const b = document.createElement('button');
+    b.className = 'punto';
+    b.setAttribute('aria-label', d.getAttribute('aria-label'));
+    b.addEventListener('click', () => irA(i));
+    return b;
+  }),
+);
+ui.anterior.addEventListener('click', () => irA(actual - 1));
+ui.siguiente.addEventListener('click', () => irA(actual + 1));
+
+function pintarNavegacion() {
+  ui.pista.style.transform = `translateX(${-actual * 100}%)`;
+  diapositivas.forEach((d, i) => {
+    d.classList.toggle('activa', i === actual);
+    d.inert = i !== actual;
+  });
+  $$('.punto', ui.puntos).forEach((b, i) => {
+    b.classList.toggle('activo', i === actual);
+    b.setAttribute('aria-current', i === actual ? 'step' : 'false');
+  });
+  ui.anterior.disabled = actual === 0;
+  ui.siguiente.disabled = actual === ULTIMA;
+  document.body.dataset.diapositiva = tipo(actual);
+}
+
+function irA(i) {
+  i = Math.max(0, Math.min(ULTIMA, i));
+  if (!iniciado) return;
+  const anterior = actual;
+  const cambio = i !== anterior;
+  actual = i;
+  const turno = ++turnoDiapositiva;
+  pintarNavegacion();
+  posicionarDiver();
+
+  if (cambio) {
+    turnoGlobo++;
+    voz.detener();
+    if (tipo(anterior) === 'preguntas') encuesta.detener();
+  }
+  if (diver) {
+    diver.escuchando = false;
+    diver.presentando = tipo(i) === 'robot' ? 1 : 0;
+  }
+
+  if (tipo(i) === 'robot') {
+    if (cambio) {
+      esperar(movimientoReducido() ? 100 : 750).then(() => turno === turnoDiapositiva && voz.hablar(presentacionRobot(PROYECTOS[robotDe(i)])));
+      if (!sessionStorage.getItem('pista-girar')) {
+        sessionStorage.setItem('pista-girar', '1');
+        setTimeout(() => avisar('Arrastra el robot para girarlo · desliza para cambiar'), 1800);
       }
     }
-    actualizarMarco();
-  },
-  alEscuchar: (escuchando) => exp && (exp.diver.escuchando = escuchando),
-  alEnviar: () => exp?.diver.celebrar(),
-  alOtroRobot: (i) => setTimeout(() => abrirEncuesta(PROYECTOS[i]), 350),
-  alCerrar: () => {
-    if (estado === 'proyecto') {
-      mostrar(ui.panel);
-      mostrar(ui.nav);
-    } else {
-      decir('¿Qué quieres hacer ahora?', accionesMenu(), { hablar: false });
-    }
-    actualizarMarco();
-  },
+  } else if (tipo(i) === 'preguntas') {
+    const proyecto = proyectoParaOpinar;
+    proyectoParaOpinar = null;
+    esperar(cambio && !movimientoReducido() ? 550 : 0).then(() => turno === turnoDiapositiva && encuesta.iniciar(proyecto));
+  } else if (tipo(i) === 'bienvenida' && cambio) {
+    diver?.saludar();
+    decir(FRASES.queHacer, accionesMenu());
+  }
+}
+
+// Deslizar con el dedo (o arrastrar con el mouse) para cambiar de diapositiva
+let gesto = null;
+ui.presentacion.addEventListener('pointerdown', (e) => {
+  if (!iniciado || e.button > 0 || e.target.closest('input, textarea, .robot__visor')) return;
+  gesto = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null, dx: 0 };
 });
-const abrirEncuesta = (proyecto) => encuesta.abrir(proyecto ?? (actual >= 0 ? PROYECTOS[actual] : null));
-$('#btn-participar').addEventListener('click', () => abrirEncuesta());
-$('#panel-participar').addEventListener('click', () => abrirEncuesta(PROYECTOS[actual]));
+ui.presentacion.addEventListener('pointermove', (e) => {
+  if (!gesto || e.pointerId !== gesto.id) return;
+  const dx = e.clientX - gesto.x;
+  const dy = e.clientY - gesto.y;
+  if (gesto.horizontal === null && Math.hypot(dx, dy) > 10) {
+    gesto.horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (gesto.horizontal) {
+      ui.pista.classList.add('arrastrando');
+      ui.presentacion.setPointerCapture(e.pointerId);
+    }
+  }
+  if (!gesto.horizontal) return;
+  // En los extremos, el arrastre ofrece resistencia
+  const borde = (actual === 0 && dx > 0) || (actual === ULTIMA && dx < 0);
+  gesto.dx = borde ? dx * 0.3 : dx;
+  ui.pista.style.transform = `translateX(calc(${-actual * 100}% + ${gesto.dx}px))`;
+});
+function terminarGesto(e) {
+  if (!gesto || e.pointerId !== gesto.id) return;
+  const { horizontal, dx } = gesto;
+  gesto = null;
+  if (!horizontal) return;
+  ui.pista.classList.remove('arrastrando');
+  const umbral = Math.min(90, ui.presentacion.clientWidth * 0.18);
+  if (dx < -umbral && actual < ULTIMA) irA(actual + 1);
+  else if (dx > umbral && actual > 0) irA(actual - 1);
+  else pintarNavegacion();
+}
+ui.presentacion.addEventListener('pointerup', terminarGesto);
+ui.presentacion.addEventListener('pointercancel', terminarGesto);
+
+document.addEventListener('keydown', (e) => {
+  if (!iniciado || e.target.closest('input, textarea, select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') irA(actual + 1);
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') irA(actual - 1);
+  else if (e.key === 'Home') irA(0);
+  else if (e.key === 'End') irA(ULTIMA);
+});
+
+// ---------------------------------------------------------------
+//  Diver viaja al lugar que le reserva cada diapositiva
+// ---------------------------------------------------------------
+function posicionarDiver(sinTransicion = false) {
+  const diapo = diapositivas[actual];
+  const ancla = $('.ancla-diver', diapo);
+  const rd = diapo.getBoundingClientRect();
+  const ra = ancla.getBoundingClientRect();
+  const rp = ui.presentacion.getBoundingClientRect();
+  // Posición final (cuando la diapositiva termine de llegar)
+  const izquierda = rp.left + (ra.left - rd.left);
+  const arriba = rp.top + (ra.top - rd.top);
+  const el = ui.diverLugar;
+  el.classList.toggle('sin-transicion', sinTransicion || movimientoReducido());
+  Object.assign(el.style, { left: `${izquierda}px`, top: `${arriba}px`, width: `${ra.width}px`, height: `${ra.height}px` });
+}
+let temporizadorResize;
+addEventListener('resize', () => {
+  clearTimeout(temporizadorResize);
+  posicionarDiver(true);
+  temporizadorResize = setTimeout(() => posicionarDiver(true), 200);
+});
+COLUMNAS.addEventListener('change', () => posicionarDiver(true));
+
+// La cabeza de Diver sigue el dedo o el mouse
+addEventListener('pointermove', (e) => {
+  if (!diver) return;
+  const r = ui.diverLugar.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height * 0.25;
+  diver.puntero.set(
+    Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth * 0.5))),
+    Math.max(-1, Math.min(1, -(e.clientY - cy) / (innerHeight * 0.5))),
+  );
+});
+
+// Tocar a Diver
+let fraseToque = 0;
+ui.diverLugar.addEventListener('click', () => {
+  diver?.saludar();
+  if (!iniciado || tipo(actual) === 'preguntas') return;
+  const texto = FRASES.toques[fraseToque++ % FRASES.toques.length];
+  if (tipo(actual) === 'bienvenida') decir(texto, accionesMenu());
+  else {
+    voz.hablar(texto);
+    avisar(texto);
+  }
+});
+
+// ---------------------------------------------------------------
+//  Globo de diálogo de la bienvenida (texto que se escribe + voz)
+// ---------------------------------------------------------------
+let turnoGlobo = 0;
+
+function escribir(texto, turno) {
+  return new Promise((resolve) => {
+    if (movimientoReducido()) {
+      ui.globoTexto.textContent = texto;
+      return resolve();
+    }
+    let i = 0;
+    const paso = () => {
+      if (turno !== turnoGlobo) return resolve();
+      i = Math.min(texto.length, i + 2);
+      ui.globoTexto.textContent = texto.slice(0, i);
+      if (i >= texto.length) return resolve();
+      setTimeout(paso, 26);
+    };
+    paso();
+  });
+}
+
+function pintarAcciones(acciones) {
+  ui.acciones.replaceChildren(
+    ...acciones.map((a) => {
+      const b = document.createElement('button');
+      b.className = `btn ${a.primario ? 'btn--primario' : 'btn--secundario'}`;
+      b.innerHTML = `${a.icono ? icono(a.icono) : ''}<span>${a.texto}</span>`;
+      b.addEventListener('click', a.alHacer);
+      return b;
+    }),
+  );
+}
+
+const accionesMenu = () => [
+  { texto: 'Ver los robots', icono: 'play', primario: true, alHacer: () => irA(1) },
+  { texto: 'Opinar con mi voz', icono: 'microfono', alHacer: () => irAPreguntas() },
+];
+
+async function decir(texto, acciones, { hablar = true } = {}) {
+  const turno = ++turnoGlobo;
+  ui.globoLector.textContent = texto;
+  if (acciones) pintarAcciones(acciones);
+  const vozTermina = hablar ? voz.hablar(texto) : Promise.resolve();
+  await escribir(texto, turno);
+  return { turno, vozTermina };
+}
+
+async function secuenciaSaludo() {
+  const lineas = SITE.saludo;
+  pintarAcciones([{ texto: 'Saltar saludo', icono: 'derecha', alHacer: () => irA(1) }]);
+  for (let i = 0; i < lineas.length; i++) {
+    const { turno, vozTermina } = await decir(lineas[i]);
+    if (turno !== turnoGlobo) return;
+    await vozTermina;
+    const sinVoz = voz.estaSilenciado();
+    await esperar(sinVoz ? Math.max(1800, lineas[i].length * 55) : 300);
+    if (turno !== turnoGlobo) return;
+  }
+  const turno = turnoGlobo;
+  pintarAcciones(accionesMenu());
+  // La primera vez, Diver pasa solo a presentar el primer robot
+  if (!yaPresento) {
+    yaPresento = true;
+    await esperar(1200);
+    if (turno === turnoGlobo && actual === 0) irA(1);
+  }
+}
 
 // ---------------------------------------------------------------
 //  Sonido
@@ -94,291 +338,107 @@ ui.btnSonido.addEventListener('click', () => {
   avisar(voz.estaSilenciado() ? 'Diver en silencio' : 'Voz de Diver activada');
 });
 pintarSonido();
-if (!voz.vozDisponible()) ui.btnSonido.hidden = true;
 
+let hablandoAhora = false;
 voz.alCambiarHabla((hablando) => {
-  exp?.setHablando(hablando);
-  ui.dialogo.classList.toggle('hablando', hablando);
-  pintarEscuchar(hablando);
-});
-
-// ---------------------------------------------------------------
-//  Escena 3D
-// ---------------------------------------------------------------
-async function arrancar3D() {
-  try {
-    const { Experiencia } = await import('./scene/Experiencia.js');
-    exp = new Experiencia($('#escena'), { proyectos: PROYECTOS, laboratorio: SITE.laboratorio });
-    exp.addEventListener('progreso', (e) => {
-      ui.barraCarga.style.transform = `scaleX(${e.detail})`;
-      ui.carga.setAttribute('aria-valuenow', String(Math.round(e.detail * 100)));
-    });
-    exp.addEventListener('vitrina', (e) => !encuesta.abierta && irAProyecto(e.detail));
-    exp.addEventListener('diver', tocarDiver);
-    await exp.iniciar();
-    ui.btnEntrar.disabled = false;
-    ui.btnEntrar.innerHTML = `${icono('play')}Entrar a la experiencia`;
-    ui.inicio.classList.add('listo');
-  } catch (err) {
-    console.error(err);
-    ui.errorInicio.hidden = false;
-    ui.errorInicio.innerHTML =
-      'Tu dispositivo no pudo abrir el laboratorio 3D. Prueba desde otro navegador (Chrome o Safari) o actualízalo.';
-    ui.btnEntrar.hidden = true;
-    ui.carga.hidden = true;
-  }
-}
-arrancar3D();
-
-ui.btnEntrar.addEventListener('click', async () => {
-  voz.desbloquear(); // el audio solo se puede activar con un toque del usuario
-  ui.btnEntrar.disabled = true;
-  await ocultar(ui.inicio);
-  mostrar(ui.barra);
-  exp.irA('inicio', { duracion: 2.6 });
-  actualizarMarco();
-  await esperar(movimientoReducido() ? 200 : 1500);
-  exp.diver.saludar();
-  secuenciaSaludo();
-});
-
-// ---------------------------------------------------------------
-//  Diálogo de Diver (texto que se escribe + voz)
-// ---------------------------------------------------------------
-const dlg = { turno: 0, escribiendo: false, completar: null, siguiente: null };
-
-function pintarAcciones(acciones) {
-  ui.dialogoAcciones.replaceChildren(
-    ...acciones.map((a) => {
-      const b = document.createElement('button');
-      b.className = `btn ${a.primario ? 'btn--primario' : 'btn--secundario'}`;
-      b.innerHTML = `${a.icono ? icono(a.icono) : ''}<span>${a.texto}</span>`;
-      b.addEventListener('click', a.alHacer);
-      return b;
-    }),
-  );
-}
-
-function escribir(texto, turno) {
-  return new Promise((resolve) => {
-    if (movimientoReducido()) {
-      ui.dialogoTexto.textContent = texto;
-      return resolve();
-    }
-    let i = 0;
-    dlg.escribiendo = true;
-    dlg.completar = () => (i = texto.length);
-    const paso = () => {
-      if (turno !== dlg.turno) {
-        dlg.escribiendo = false;
-        return resolve();
-      }
-      i = Math.min(texto.length, i + 2);
-      ui.dialogoTexto.textContent = texto.slice(0, i);
-      if (i >= texto.length) {
-        dlg.escribiendo = false;
-        dlg.completar = null;
-        return resolve();
-      }
-      setTimeout(paso, 28);
-    };
-    paso();
+  hablandoAhora = hablando;
+  if (diver) diver.hablando = hablando;
+  ui.globo.classList.toggle('hablando', hablando);
+  robots.forEach((r, i) => {
+    const activo = hablando && robotDe(actual) === i;
+    r.escuchar.innerHTML = `${icono(activo ? 'detener' : 'sonido')}<span>${activo ? 'Detener' : 'Escuchar'}</span>`;
+    r.escuchar.setAttribute('aria-label', activo ? 'Detener a Diver' : 'Escuchar la presentación');
   });
-}
-
-async function decir(texto, acciones = [], { hablar = true } = {}) {
-  const turno = ++dlg.turno;
-  ui.dialogoLector.textContent = texto;
-  ui.dialogoTexto.textContent = '';
-  pintarAcciones(acciones);
-  if (ui.dialogo.hidden) {
-    mostrar(ui.dialogo);
-    actualizarMarco();
-  }
-  const vozTermina = hablar ? voz.hablar(texto) : Promise.resolve();
-  await escribir(texto, turno);
-  return { turno, vozTermina };
-}
-
-const pulsarSiguiente = () => {
-  if (dlg.escribiendo && dlg.completar) dlg.completar();
-  else dlg.siguiente?.();
-};
-const esperarSiguiente = () => new Promise((r) => (dlg.siguiente = r));
-
-const accionesMenu = () => [
-  { texto: 'Ver los robots', icono: 'play', primario: true, alHacer: () => irAProyecto(0) },
-  { texto: 'Opinar con mi voz', icono: 'microfono', alHacer: () => abrirEncuesta() },
-];
-
-async function secuenciaSaludo() {
-  estado = 'intro';
-  const lineas = SITE.saludo;
-  for (let i = 0; i < lineas.length; i++) {
-    const ultima = i === lineas.length - 1;
-    const acciones = ultima ? accionesMenu() : [{ texto: 'Siguiente', icono: 'derecha', alHacer: pulsarSiguiente }];
-    const { turno, vozTermina } = await decir(lineas[i], acciones);
-    if (turno !== dlg.turno) return;
-    if (ultima) break;
-    const sinVoz = voz.estaSilenciado() || !voz.vozDisponible();
-    const automatico = vozTermina.then(() => esperar(sinVoz ? Math.max(2000, lineas[i].length * 55) : 450));
-    await Promise.race([automatico, esperarSiguiente()]);
-    if (turno !== dlg.turno) return;
-  }
-  saludoTerminado = true;
-}
-
-// ---------------------------------------------------------------
-//  Recorrido por las vitrinas
-// ---------------------------------------------------------------
-ui.puntos.replaceChildren(
-  ...PROYECTOS.map((p, i) => {
-    const b = document.createElement('button');
-    b.className = 'punto';
-    b.setAttribute('aria-label', `Ir a ${p.nombre}`);
-    b.addEventListener('click', () => irAProyecto(i));
-    return b;
-  }),
-);
-
-function llenarPanel(i) {
-  const p = PROYECTOS[i];
-  ui.panel.style.setProperty('--acento-proyecto', p.color);
-  $('#panel-kicker').textContent = `Proyecto ${String(i + 1).padStart(2, '0')} de ${String(PROYECTOS.length).padStart(2, '0')}`;
-  $('#panel-nombre').textContent = p.nombre;
-  $('#panel-subtitulo').textContent = p.subtitulo || '';
-  $('#panel-descripcion').textContent = p.descripcion;
-  $('#panel-etiquetas').replaceChildren(
-    ...(p.etiquetas || []).map((t) => Object.assign(document.createElement('li'), { textContent: t })),
-  );
-  ui.panel.scrollTop = 0;
-  ui.panel.classList.remove('expandido');
-  $('#panel-mas').setAttribute('aria-expanded', 'false');
-  $('#panel-mas').textContent = 'Leer más';
-}
-
-// En celular el panel arranca compacto para que Diver y la vitrina se vean
-$('#panel-mas').addEventListener('click', (e) => {
-  const abierto = ui.panel.classList.toggle('expandido');
-  e.currentTarget.setAttribute('aria-expanded', String(abierto));
-  e.currentTarget.textContent = abierto ? 'Leer menos' : 'Leer más';
-  actualizarMarco();
 });
 
-function actualizarNav() {
-  $$('.punto', ui.puntos).forEach((b, i) => {
-    b.classList.toggle('activo', i === actual);
-    b.setAttribute('aria-current', i === actual ? 'true' : 'false');
-  });
-}
-
-const conPunto = (t) => (t && !/[.!?…]$/.test(t.trim()) ? `${t.trim()}.` : t || '');
-const textoPresentacion = (p) => `Te presento a ${p.nombre}. ${conPunto(p.subtitulo)} ${p.descripcion}`;
-
-function irAProyecto(i) {
-  const n = PROYECTOS.length;
-  i = ((i % n) + n) % n;
-  const cambio = estado !== 'proyecto' || actual !== i;
-  estado = 'proyecto';
-  actual = i;
-  saludoTerminado = true;
-  dlg.turno++;
-  voz.detener();
-  ocultar(ui.dialogo);
-  llenarPanel(i);
-  mostrar(ui.panel);
-  mostrar(ui.nav);
-  actualizarNav();
-  actualizarMarco();
-  if (cambio) {
-    exp.irA(i);
-    presentar(i);
-    if (!sessionStorage.getItem('pista-vista')) {
-      sessionStorage.setItem('pista-vista', '1');
-      setTimeout(() => avisar('Arrastra para girar la vista · toca otra vitrina para cambiar'), 2200);
-    }
-  }
-}
-
-async function presentar(i) {
-  const turno = ++turnoPresentacion;
-  await esperar(1100);
-  if (turno !== turnoPresentacion || actual !== i || estado !== 'proyecto') return;
-  voz.hablar(textoPresentacion(PROYECTOS[i]));
-}
-
-function irAInicio() {
-  if (estado !== 'proyecto') return;
-  estado = 'intro';
-  actual = -1;
-  turnoPresentacion++;
-  voz.detener();
-  ocultar(ui.panel);
-  ocultar(ui.nav);
-  actualizarNav();
-  exp.irA('inicio');
-  decir('¿Qué quieres hacer ahora? Puedes volver a ver los robots o dejarme un mensaje.', accionesMenu());
-}
-
-$('#nav-anterior').addEventListener('click', () => irAProyecto(actual - 1));
-$('#nav-siguiente').addEventListener('click', () => irAProyecto(actual + 1));
-$('#nav-inicio').addEventListener('click', irAInicio);
-$('#btn-marca').addEventListener('click', () => (encuesta.abierta ? encuesta.cerrar() : irAInicio()));
-$('#panel-cerrar').addEventListener('click', async () => {
-  await ocultar(ui.panel);
-  actualizarMarco();
-  avisar('Toca la vitrina para ver de nuevo la información');
-});
-
-const btnEscuchar = $('#panel-escuchar');
-function pintarEscuchar(hablando) {
-  btnEscuchar.innerHTML = `${icono(hablando ? 'detener' : 'sonido')}<span>${hablando ? 'Detener' : 'Escuchar'}</span>`;
-}
-btnEscuchar.addEventListener('click', () => {
-  if (actual < 0) return;
-  if (btnEscuchar.textContent.includes('Detener')) return voz.detener();
+function alternarEscuchar(i) {
+  if (hablandoAhora) return voz.detener();
   if (voz.estaSilenciado()) {
     voz.setSilenciado(false);
     pintarSonido();
   }
-  voz.hablar(textoPresentacion(PROYECTOS[actual]));
-});
-
-// ---------------------------------------------------------------
-//  Tocar a Diver
-// ---------------------------------------------------------------
-const FRASES_TOQUE = [
-  '¡Ey, eso me hace cosquillas!',
-  '¡Hola otra vez! Toca una vitrina para conocer un robot.',
-  'Toca «Opinar» y respóndeme tres preguntas con tu voz.',
-  '¡En el laboratorio hacemos que las cosas tomen vida!',
-];
-let frase = 0;
-function tocarDiver() {
-  exp.diver.saludar();
-  if (estado === 'carga') return;
-  const texto = FRASES_TOQUE[frase++ % FRASES_TOQUE.length];
-  if (estado === 'intro') {
-    if (saludoTerminado) decir(texto, accionesMenu());
-  } else {
-    voz.hablar(texto);
-    avisar(texto);
-  }
+  voz.hablar(presentacionRobot(PROYECTOS[i]));
 }
 
 // ---------------------------------------------------------------
-//  Teclado (computador)
+//  Modelos 3D (Diver y robots) en un solo lienzo
 // ---------------------------------------------------------------
-document.addEventListener('keydown', (e) => {
-  if (document.body.classList.contains('con-encuesta') || estado === 'carga') return;
-  if (e.target.closest('input, textarea, select')) return;
-  if (e.key === 'ArrowRight') irAProyecto(estado === 'proyecto' ? actual + 1 : 0);
-  else if (e.key === 'ArrowLeft') irAProyecto(estado === 'proyecto' ? actual - 1 : PROYECTOS.length - 1);
-  else if (e.key === 'Home') irAInicio();
+function progreso(valor) {
+  $('.carga__barra', ui.btnComenzar).style.transform = `scaleX(${valor})`;
+}
+
+function webglDisponible() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+async function arrancar3D() {
+  try {
+    if (!webglDisponible()) throw new Error('WebGL no disponible');
+    progreso(0.15);
+    const vistas = await import('./scene/vistas.js');
+    const { Visor3D } = await import('./scene/Visor3D.js');
+    progreso(0.5);
+    const visor = new Visor3D($('#lienzo3d'));
+    diver = vistas.crearVistaDiver(visor, ui.diverLugar);
+    diver.nivelVoz = voz.nivelVoz;
+    diver.hablando = hablandoAhora;
+    // En celular Diver queda abajo a la izquierda del robot: el robot se corre a la derecha
+    const desplazarX = () => (COLUMNAS.matches ? 0 : 0.13);
+    const cargas = robots.map((r, i) => vistas.crearVistaRobot(visor, r.visor, PROYECTOS[i], i, { desplazarX }).listo);
+    let hechos = 0;
+    cargas.forEach((p) => p.then(() => progreso(0.5 + (0.5 * ++hechos) / cargas.length)));
+    visor.iniciar();
+    await Promise.all(cargas);
+  } catch (err) {
+    console.error('[3D]', err);
+    modoSinWebGL();
+  }
+}
+
+/** Si el equipo no puede mostrar 3D: foto de Diver e imágenes de los robots. */
+function modoSinWebGL() {
+  $('#lienzo3d').hidden = true;
+  $('.diver-lugar__respaldo').hidden = false;
+  robots.forEach((r, i) => {
+    const p = PROYECTOS[i];
+    const el = p.imagen ? Object.assign(document.createElement('img'), { src: p.imagen, alt: p.nombre }) : Object.assign(document.createElement('p'), { textContent: 'Vista 3D no disponible en este navegador' });
+    el.className = 'robot__respaldo';
+    r.visor.append(el);
+    $('.robot__pista', r.nodo).hidden = true;
+  });
+}
+
+// ---------------------------------------------------------------
+//  Inicio
+// ---------------------------------------------------------------
+document.body.classList.add('sin-iniciar');
+pintarNavegacion();
+posicionarDiver(true);
+requestAnimationFrame(() => posicionarDiver(true));
+document.fonts?.ready.then(() => posicionarDiver(true));
+
+Promise.all([arrancar3D(), voz.cargarVoces()]).then(() => {
+  ui.btnComenzar.disabled = false;
+  $('.btn__texto', ui.btnComenzar).textContent = 'Comenzar';
+  ui.btnComenzar.insertAdjacentHTML('afterbegin', icono('play'));
+});
+
+ui.btnComenzar.addEventListener('click', () => {
+  voz.desbloquear(); // el audio solo se activa con un toque del usuario
+  voz.precargar([...SITE.saludo, ...PROYECTOS.map(presentacionRobot)]);
+  iniciado = true;
+  document.body.classList.remove('sin-iniciar');
+  diver?.saludar();
+  secuenciaSaludo();
 });
 
 // ---------------------------------------------------------------
-//  Utilidades de interfaz
+//  Avisos breves
 // ---------------------------------------------------------------
 let temporizadorAviso;
 function avisar(texto) {
@@ -387,32 +447,3 @@ function avisar(texto) {
   clearTimeout(temporizadorAviso);
   temporizadorAviso = setTimeout(() => ocultar(ui.aviso), 3800);
 }
-
-/** Informa a la escena qué parte de la pantalla tapa la interfaz, para encuadrar a Diver y la vitrina en el área libre. */
-function actualizarMarco() {
-  requestAnimationFrame(() => {
-    if (!exp) return;
-    const w = innerWidth;
-    const h = innerHeight;
-    const lateral = PANEL_LATERAL.matches;
-    const visible = (el) => !el.hidden && !el.classList.contains('saliendo');
-    const marco = { arriba: visible(ui.barra) ? ui.barra.getBoundingClientRect().bottom : 0, abajo: 0, derecha: 0, izquierda: 0 };
-    if (visible(ui.panel)) {
-      const r = ui.panel.getBoundingClientRect();
-      if (lateral) marco.derecha = w - r.left;
-      else marco.abajo = Math.max(marco.abajo, h - r.top);
-    }
-    const hoja = $('#encuesta');
-    if (visible(hoja)) {
-      const r = hoja.getBoundingClientRect();
-      if (lateral) marco.derecha = Math.max(marco.derecha, w - r.left);
-      else marco.abajo = Math.max(marco.abajo, h - r.top);
-    }
-    if (visible(ui.dialogo)) marco.abajo = Math.max(marco.abajo, h - ui.dialogo.getBoundingClientRect().top);
-    if (visible(ui.nav)) marco.abajo = Math.max(marco.abajo, h - ui.nav.getBoundingClientRect().top);
-    exp.setMarco(marco);
-  });
-}
-for (const el of [ui.panel, ui.dialogo, ui.nav, $('#encuesta')]) el.addEventListener('animationend', actualizarMarco);
-PANEL_LATERAL.addEventListener('change', actualizarMarco);
-addEventListener('resize', actualizarMarco);

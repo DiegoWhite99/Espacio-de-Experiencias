@@ -48,6 +48,7 @@ const ICONOS = {
   check: '<path d="m5 12 5 5 9-10"/>',
   mensaje: '<path d="M4 5h16v11H8l-4 4V5Z"/>',
   play: '<path d="M8 5v14l11-7L8 5Z"/>',
+  girar: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
 };
 

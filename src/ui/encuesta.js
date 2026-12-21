@@ -1,33 +1,30 @@
 import { PREGUNTAS, PROYECTOS, SITE } from '../config.js';
-import { $, esperar, icono, mostrar, ocultar } from './dom.js';
+import { FRASES, inicioPreguntas } from '../guion.js';
+import { $, icono } from './dom.js';
 import * as voz from './voz.js';
-import { capitalizar, clasificarSiNo } from './interpretar.js';
+import { clasificarSiNo, extraerRespuesta } from './interpretar.js';
 import { enviarRespuestas, modoDemo } from './envio.js';
 
 // Errores de micrófono con los que no tiene sentido reintentar por voz
 const SIN_VOZ = {
   'not-allowed': 'Permite el micrófono para responder con tu voz. Mientras tanto, puedes escribir.',
-  'service-not-allowed': 'Este navegador no permite el reconocimiento de voz. Puedes escribir tu respuesta.',
+  'service-not-allowed': 'Este navegador no permite el reconocimiento de voz. Puedes escribir.',
   'audio-capture': 'No encontramos un micrófono. Puedes escribir tu respuesta.',
-  'no-soportado': 'Este navegador no reconoce la voz (prueba con Chrome o Safari). Puedes escribir tu respuesta.',
-  'requiere-https': 'El micrófono necesita una conexión segura (https). Puedes escribir tu respuesta.',
-  network: 'El reconocimiento de voz necesita internet. Puedes escribir tu respuesta.',
+  'no-soportado': 'Este navegador no reconoce la voz (usa Chrome o Safari). Puedes escribir.',
+  'requiere-https': 'El micrófono necesita una conexión segura (https). Puedes escribir.',
+  network: 'El reconocimiento de voz necesita internet. Puedes escribir.',
 };
 
 /**
- * Tres preguntas por voz. Diver las lee en voz alta, se muestran en pantalla
- * y el visitante responde hablando (con respaldo escrito si no hay micrófono).
+ * Las tres preguntas por voz sobre un robot: Diver las dice en voz alta,
+ * se ven en pantalla y el visitante responde hablando.
+ * No se piden datos personales.
  *
- * @param {{
- *   alAbrir?: (proyecto) => void,
- *   alCerrar?: () => void,
- *   alEscuchar?: (escuchando: boolean) => void,
- *   alEnviar?: (datos) => void,
- *   alOtroRobot?: (indice: number) => void,
- * }} ganchos
+ * @param {{ alEscuchar?: (b:boolean)=>void, alEnviar?: (datos)=>void,
+ *           alOtroRobot?: (i:number)=>void, alVolver?: ()=>void }} ganchos
  */
 export function iniciarEncuesta(ganchos = {}) {
-  const hoja = $('#encuesta');
+  const raiz = $('#encuesta');
   const lista = $('#encuesta-preguntas');
   const titulo = $('#encuesta-titulo');
   const elegir = $('#encuesta-elegir');
@@ -42,39 +39,43 @@ export function iniciarEncuesta(ganchos = {}) {
   const finTexto = $('#encuesta-fin-texto');
   const btnOtro = $('#encuesta-otro');
   const btnReintentar = $('#encuesta-reintentar');
+  const btnVolver = $('#encuesta-volver');
 
   $('#encuesta-demo').hidden = !modoDemo();
 
   let proyecto = null;
-  let respuestas = [];
+  let pasos = [];
   let turno = 0;
-  let modoTexto = false;
+  let textoForzado = false; // sin micrófono: respuestas escritas
   let enviado = false;
-  let accionMic = null; // qué hace el botón grande en cada momento
-  let resolverEspera = null; // promesa de "toca el micrófono" o "escribe"
+  let accionMic = null;
+  let resolverEspera = null;
 
-  // ---------- Preguntas en pantalla ----------
-  lista.replaceChildren(
-    ...PREGUNTAS.map((texto, i) => {
-      const li = document.createElement('li');
-      li.className = 'pregunta';
-      li.dataset.estado = 'pendiente';
-      li.innerHTML = `
-        <span class="pregunta__num">${i + 1}</span>
-        <div class="pregunta__cuerpo">
-          <p class="pregunta__texto"></p>
-          <p class="pregunta__respuesta"></p>
-          <button type="button" class="pregunta__repetir">${icono('microfono')}Responder de nuevo</button>
-        </div>`;
-      li.querySelector('.pregunta__texto').textContent = texto;
-      li.querySelector('.pregunta__repetir').addEventListener('click', () => repetir(i));
-      return li;
-    }),
-  );
-  const items = [...lista.children];
+  // ---------- Las preguntas en pantalla ----------
+  function pintarLista() {
+    pasos = PREGUNTAS.map((texto) => ({ texto }));
+    lista.replaceChildren(
+      ...pasos.map((paso, i) => {
+        const li = document.createElement('li');
+        li.className = 'pregunta';
+        li.dataset.estado = 'pendiente';
+        li.innerHTML = `
+          <span class="pregunta__num">${i + 1}</span>
+          <div class="pregunta__cuerpo">
+            <p class="pregunta__texto"></p>
+            <p class="pregunta__respuesta"></p>
+            <button type="button" class="pregunta__repetir">${icono('microfono')}Responder de nuevo</button>
+          </div>`;
+        li.querySelector('.pregunta__texto').textContent = paso.texto;
+        li.querySelector('.pregunta__repetir').addEventListener('click', () => repetir(i));
+        paso.li = li;
+        return li;
+      }),
+    );
+  }
 
-  function pintarPregunta(i, est, respuesta) {
-    const li = items[i];
+  function pintarPaso(i, est, respuesta) {
+    const li = pasos[i].li;
     li.dataset.estado = est;
     const r = li.querySelector('.pregunta__respuesta');
     r.classList.toggle('parcial', est === 'activa' && !!respuesta);
@@ -87,7 +88,7 @@ export function iniciarEncuesta(ganchos = {}) {
     mic.dataset.estado = nombre;
     estado.textContent = texto;
     const etiquetas = {
-      hablando: ['sonido', 'Saltar lo que dice Diver'],
+      hablando: ['sonido', `Saltar lo que dice ${SITE.agente}`],
       escuchando: ['detener', 'Terminar mi respuesta'],
       esperando: ['microfono', 'Responder con mi voz'],
       enviando: ['sonido', 'Enviando'],
@@ -96,7 +97,7 @@ export function iniciarEncuesta(ganchos = {}) {
     mic.innerHTML = icono(ic);
     mic.setAttribute('aria-label', etiqueta);
     mic.disabled = nombre === 'enviando';
-    saltar.hidden = nombre !== 'esperando';
+    saltar.hidden = nombre !== 'esperando' || textoForzado;
   }
 
   mic.addEventListener('click', () => accionMic?.());
@@ -109,22 +110,29 @@ export function iniciarEncuesta(ganchos = {}) {
     resolverEspera?.({ texto });
   });
 
+  function mostrarTexto(visible) {
+    formTexto.hidden = !visible;
+    control.classList.toggle('con-texto', visible);
+    if (visible) campoTexto.focus({ preventScroll: true });
+  }
+
   // ---------- Diver habla ----------
   async function diverDice(texto, miTurno) {
-    if (miTurno !== turno) return;
+    if (miTurno !== turno || !texto) return;
     ponerEstado('hablando', `${SITE.agente} está hablando… (toca para saltar)`);
     accionMic = () => voz.detener();
     await voz.hablar(texto);
   }
 
-  // ---------- Obtener una respuesta (voz, o texto de respaldo) ----------
-  async function obtenerRespuesta(i, automatico) {
-    if (modoTexto) {
-      ponerEstado('esperando', 'Escribe tu respuesta y toca Enviar');
-      control.classList.add('con-texto');
-      campoTexto.focus({ preventScroll: true });
+  // ---------- Una respuesta (voz, o escrita si no hay micrófono) ----------
+  async function obtenerRespuesta(i, { automatico, escrito }) {
+    if (escrito) {
+      mostrarTexto(true);
+      ponerEstado('esperando', 'Escribe tu respuesta y toca enviar');
+      accionMic = null;
       return new Promise((r) => (resolverEspera = r));
     }
+    mostrarTexto(false);
     if (!automatico) {
       ponerEstado('esperando', 'Toca el micrófono y responde');
       const r = await new Promise((res) => {
@@ -136,152 +144,131 @@ export function iniciarEncuesta(ganchos = {}) {
     ponerEstado('escuchando', 'Te escucho… habla ahora');
     accionMic = () => voz.terminarEscucha();
     ganchos.alEscuchar?.(true);
-    const r = await voz.escuchar({ largo: true, alParcial: (t) => pintarPregunta(i, 'activa', t) });
+    const r = await voz.escuchar({ largo: true, alParcial: (t) => pintarPaso(i, 'activa', t) });
     ganchos.alEscuchar?.(false);
     return r;
   }
 
-  function activarModoTexto(mensaje) {
-    modoTexto = true;
-    formTexto.hidden = false;
-    control.classList.add('con-texto');
-    estado.textContent = mensaje;
-  }
-
-  // ---------- Una pregunta ----------
   async function hacerPregunta(i, miTurno) {
-    pintarPregunta(i, 'activa', '');
-    let frase = PREGUNTAS[i];
+    pintarPaso(i, 'activa', '');
+    let frase = pasos[i].texto;
     let fallos = 0;
+    let escrito = textoForzado;
     for (;;) {
       if (frase) await diverDice(frase, miTurno);
-      if (miTurno !== turno) return false;
-      const r = await obtenerRespuesta(i, fallos < 2);
-      if (miTurno !== turno) return false;
+      if (miTurno !== turno) return null;
+      // Dos intentos automáticos; después, el visitante toca el micrófono
+      const r = await obtenerRespuesta(i, { automatico: fallos < 2, escrito });
+      if (miTurno !== turno || r.cancelado) return null;
 
-      if (r.texto && r.texto.trim().length >= 2) {
-        respuestas[i] = capitalizar(r.texto.trim());
-        pintarPregunta(i, 'lista', respuestas[i]);
-        return true;
-      }
-      if (r.saltar) {
-        respuestas[i] = '';
-        pintarPregunta(i, 'lista', 'Sin respuesta');
-        return true;
-      }
-      if (SIN_VOZ[r.error]) {
-        activarModoTexto(SIN_VOZ[r.error]);
+      if (r.texto) {
+        const resultado = extraerRespuesta(r.texto);
+        if (resultado.ok) {
+          mostrarTexto(false);
+          pintarPaso(i, 'lista', resultado.valor);
+          return { valor: resultado.valor };
+        }
+      } else if (r.saltar) {
+        pintarPaso(i, 'lista', 'Sin respuesta');
+        return { valor: '' };
+      } else if (SIN_VOZ[r.error]) {
+        textoForzado = true;
+        escrito = true;
+        estado.textContent = SIN_VOZ[r.error];
         frase = null;
         continue;
       }
       fallos++;
-      pintarPregunta(i, 'activa', '');
-      frase = fallos < 2 ? 'No te escuché bien. ¿Me repites?' : null;
+      frase = fallos < 2 ? FRASES.noEscuche : null;
     }
   }
 
   // ---------- Flujo completo ----------
   async function correr(desde = 0, presentar = true) {
     const miTurno = ++turno;
-    if (presentar) {
-      await diverDice(`¡Genial! Te haré tres preguntas sobre ${proyecto.nombre}. Responde con tu voz cuando el micrófono se ponga rojo.`, miTurno);
-    }
-    for (let i = desde; i < PREGUNTAS.length; i++) {
-      if (respuestas[i] !== undefined && i !== desde) continue;
-      if (!(await hacerPregunta(i, miTurno))) return;
+    if (presentar) await diverDice(inicioPreguntas(proyecto), miTurno);
+    for (let i = desde; i < pasos.length; i++) {
+      if (pasos[i].respondido && i !== desde) continue;
+      const r = await hacerPregunta(i, miTurno);
+      if (!r) return;
+      pasos[i].respondido = true;
+      pasos[i].valor = r.valor;
     }
     if (miTurno === turno) await terminar(miTurno);
   }
 
   async function terminar(miTurno) {
-    ponerEstado('enviando', 'Enviando tus respuestas…');
+    ponerEstado('enviando', 'Guardando tus respuestas…');
     accionMic = null;
+    const respuestas = pasos.map((p) => p.valor || '');
     const datos = {
       fecha: new Date().toISOString(),
       robot: proyecto.nombre,
-      preguntas: PREGUNTAS,
-      respuestas: PREGUNTAS.map((_, i) => respuestas[i] || ''),
+      preguntas: [...PREGUNTAS],
+      respuestas,
       compraria: clasificarSiNo(respuestas[2] || ''),
-      origen: modoTexto ? 'texto' : 'voz',
+      origen: textoForzado ? 'texto' : 'voz',
     };
     try {
       await enviarRespuestas(datos);
     } catch (err) {
       console.error('[Respuestas]', err);
       if (miTurno !== turno) return;
-      ocultarControl();
-      fin.hidden = false;
-      fin.dataset.estado = 'error';
-      finTexto.textContent = 'No pudimos enviar tus respuestas. Revisa tu conexión e inténtalo de nuevo.';
-      btnReintentar.hidden = false;
+      mostrarFin('error', FRASES.errorEnvio, { otro: false, reintentar: true });
       btnReintentar.onclick = () => {
         fin.hidden = true;
-        mostrarControl();
+        control.hidden = false;
         terminar(turno);
       };
+      voz.hablar(FRASES.errorEnvio);
       return;
     }
     if (miTurno !== turno) return;
     enviado = true;
-    hoja.classList.add('enviada');
-    ocultarControl();
-    fin.hidden = false;
-    fin.dataset.estado = 'ok';
-    btnReintentar.hidden = true;
-    finTexto.textContent = SITE.agradecimiento;
-    const siguiente = PROYECTOS.findIndex((p) => p === proyecto) + 1;
-    btnOtro.hidden = PROYECTOS.length < 2;
-    btnOtro.onclick = () => {
-      cerrar();
-      ganchos.alOtroRobot?.(siguiente % PROYECTOS.length);
-    };
+    raiz.classList.add('enviada');
+    mostrarFin('ok', SITE.agradecimiento, { otro: PROYECTOS.length > 1, reintentar: false });
     ganchos.alEnviar?.(datos);
-    voz.hablar(SITE.agradecimiento);
+    voz.hablar(FRASES.gracias);
   }
 
-  function ocultarControl() {
+  function mostrarFin(tipo, texto, { otro, reintentar }) {
     control.hidden = true;
+    fin.hidden = false;
+    fin.dataset.estado = tipo;
+    finTexto.textContent = texto;
+    btnReintentar.hidden = !reintentar;
+    btnOtro.hidden = !otro;
+    const siguiente = (PROYECTOS.indexOf(proyecto) + 1) % PROYECTOS.length;
+    btnOtro.onclick = () => ganchos.alOtroRobot?.(siguiente);
   }
-  function mostrarControl() {
-    control.hidden = false;
-  }
+  btnVolver.addEventListener('click', () => ganchos.alVolver?.());
 
   function repetir(i) {
     if (enviado) return;
-    detenerTodo();
+    detener();
     correr(i, false);
   }
 
-  function detenerTodo() {
+  /** Detiene la conversación (al salir de la diapositiva). */
+  function detener() {
     turno++;
     resolverEspera?.({ cancelado: true });
     resolverEspera = null;
+    accionMic = null;
     voz.detener();
     voz.cancelarEscucha();
     ganchos.alEscuchar?.(false);
   }
 
-  // ---------- Abrir / cerrar ----------
-  function reiniciar() {
-    respuestas = [];
+  /** Muestra la diapositiva: elegir robot (si no hay) o empezar las preguntas. */
+  function iniciar(p = null) {
+    detener();
     enviado = false;
-    hoja.classList.remove('enviada');
-    items.forEach((_, i) => pintarPregunta(i, 'pendiente', ''));
+    raiz.classList.remove('enviada');
     fin.hidden = true;
-    mostrarControl();
-    control.classList.toggle('con-texto', modoTexto);
-    formTexto.hidden = !modoTexto;
-    lista.hidden = false;
-    elegir.hidden = true;
-  }
-
-  async function abrir(p = null) {
-    detenerTodo();
-    reiniciar();
-    mostrar(hoja);
-    document.body.classList.add('con-encuesta');
+    mostrarTexto(false);
     if (!p) {
-      // Elegir robot tocando (no cuenta como pregunta)
+      proyecto = null;
       titulo.textContent = '¿Sobre qué robot quieres opinar?';
       lista.hidden = true;
       control.hidden = true;
@@ -291,35 +278,23 @@ export function iniciarEncuesta(ganchos = {}) {
           const b = document.createElement('button');
           b.className = 'chip';
           b.style.setProperty('--acento-proyecto', proy.color);
-          b.textContent = proy.nombre;
-          b.addEventListener('click', () => abrir(proy));
+          b.innerHTML = `<span class="chip__punto"></span>${proy.nombre}`;
+          b.addEventListener('click', () => iniciar(proy));
           return b;
         }),
       );
-      ganchos.alAbrir?.(null);
-      voz.hablar('¿Sobre qué robot quieres opinar? Tócalo en la pantalla.');
+      voz.hablar(FRASES.elegirRobot);
       return;
     }
     proyecto = p;
-    titulo.textContent = `3 preguntas sobre ${p.nombre}`;
-    hoja.style.setProperty('--acento-proyecto', p.color);
-    ganchos.alAbrir?.(p);
+    raiz.style.setProperty('--acento-proyecto', p.color);
+    titulo.textContent = `Tu opinión sobre ${p.nombre}`;
+    elegir.hidden = true;
+    lista.hidden = false;
+    control.hidden = false;
+    pintarLista();
     correr(0, true);
   }
 
-  async function cerrar() {
-    if (hoja.hidden) return;
-    detenerTodo();
-    await ocultar(hoja);
-    document.body.classList.remove('con-encuesta');
-    ganchos.alCerrar?.();
-  }
-
-  $('#encuesta-cerrar').addEventListener('click', cerrar);
-  $('#encuesta-listo').addEventListener('click', cerrar);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !hoja.hidden) cerrar();
-  });
-
-  return { abrir, cerrar, get abierta() { return !hoja.hidden; } };
+  return { iniciar, detener };
 }
