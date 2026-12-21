@@ -1,0 +1,18 @@
+{
+  "name": "espacio-experiencias-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API que guarda en PostgreSQL las respuestas del Espacio de Experiencias",
+  "type": "module",
+  "main": "servidor.mjs",
+  "scripts": {
+    "iniciar": "node --env-file-if-exists=.env servidor.mjs",
+    "start": "node servidor.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

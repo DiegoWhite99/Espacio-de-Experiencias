@@ -12,8 +12,9 @@ export default defineConfig({
   // Rutas relativas: funciona en GitHub Pages (/Espacio-de-Experiencias/) y en cualquier carpeta
   base: './',
   plugins: usarHttps ? [basicSsl({ name: 'espacio-experiencias' })] : [],
-  server: { host: true, port: 5173 },
-  preview: { host: true, port: 4173 },
+  // /api se reenvía a la API local (carpeta api/, «npm run api»)
+  server: { host: true, port: 5173, proxy: { '/api': process.env.API_LOCAL || 'http://localhost:3000' } },
+  preview: { host: true, port: 4173, proxy: { '/api': process.env.API_LOCAL || 'http://localhost:3000' } },
   build: {
     chunkSizeWarningLimit: 900,
     rolldownOptions: {

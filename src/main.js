@@ -4,6 +4,7 @@ import { FRASES, presentacionRobot } from './guion.js';
 import { $, $$, esperar, icono, mostrar, ocultar, pintarIconos, movimientoReducido } from './ui/dom.js';
 import * as voz from './ui/voz.js';
 import { iniciarEncuesta } from './ui/encuesta.js';
+import { despertarServidor, enviarPendientes } from './ui/envio.js';
 
 /* ---------------------------------------------------------------
  *  Presentación plana con diapositivas:
@@ -447,8 +448,12 @@ Promise.all([arrancar3D(), voz.cargarVoces()]).then(() => {
   ui.btnComenzar.insertAdjacentHTML('afterbegin', icono('play'));
 });
 
+// Respuestas que quedaron sin enviar en una visita anterior (sin conexión)
+enviarPendientes();
+
 ui.btnComenzar.addEventListener('click', () => {
   voz.desbloquear(); // el audio solo se activa con un toque del usuario
+  despertarServidor();
   voz.precargar([...SITE.saludo, ...PROYECTOS.map(presentacionRobot)]);
   iniciado = true;
   document.body.classList.remove('sin-iniciar');

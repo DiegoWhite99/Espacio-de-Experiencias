@@ -3,7 +3,7 @@ import { FRASES, inicioPreguntas } from '../guion.js';
 import { $, icono } from './dom.js';
 import * as voz from './voz.js';
 import { clasificarSiNo, extraerRespuesta } from './interpretar.js';
-import { enviarRespuestas, modoDemo } from './envio.js';
+import { enviarRespuestas, idUnico, modoDemo } from './envio.js';
 
 // Errores de micrófono con los que no tiene sentido reintentar por voz
 const SIN_VOZ = {
@@ -197,11 +197,12 @@ export function iniciarEncuesta(ganchos = {}) {
     if (miTurno === turno) await terminar(miTurno);
   }
 
-  async function terminar(miTurno) {
+  async function terminar(miTurno, datosPrevios = null) {
     ponerEstado('enviando', 'Guardando tus respuestas…');
     accionMic = null;
     const respuestas = pasos.map((p) => p.valor || '');
-    const datos = {
+    const datos = datosPrevios ?? {
+      id: idUnico(),
       fecha: new Date().toISOString(),
       robot: proyecto.nombre,
       preguntas: [...PREGUNTAS],
@@ -218,7 +219,7 @@ export function iniciarEncuesta(ganchos = {}) {
       btnReintentar.onclick = () => {
         fin.hidden = true;
         control.hidden = false;
-        terminar(turno);
+        terminar(turno, datos);
       };
       voz.hablar(FRASES.errorEnvio);
       return;

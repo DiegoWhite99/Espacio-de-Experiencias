@@ -91,12 +91,15 @@ export const PREGUNTAS = [
 /**
  * A DÓNDE LLEGAN LAS RESPUESTAS
  * tipo:
- *   'local'          → modo demo: guarda en el navegador (no envía a ningún lado)
- *   'google-script'  → envía a una Google Sheet mediante Apps Script
- *                      (ver integraciones/google-sheets/README.md)
- *   'json'           → POST JSON a cualquier endpoint (API propia, etc.)
+ *   'postgres'       → base de datos PostgreSQL a través de la API de la carpeta api/
+ *                      endpoint: URL pública (https) de la API, p. ej.
+ *                      'https://api.midominio.com/api/respuestas'
+ *                      Mientras esté vacío, en el sitio publicado se usa el modo demo;
+ *                      con «npm run dev» se usa la API local (npm run api).
+ *   'google-script'  → Google Sheet mediante Apps Script (integraciones/google-sheets/)
+ *   'local'          → modo demo: guarda solo en el navegador
  */
 export const CAPTURA = {
-  tipo: 'local',
+  tipo: 'postgres',
   endpoint: '',
 };

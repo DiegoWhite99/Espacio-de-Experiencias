@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "publicar": "node scripts/publicar.mjs",
-    "voz": "node scripts/generar-voz.mjs"
+    "voz": "node scripts/generar-voz.mjs",
+    "api": "npm --prefix api run iniciar",
+    "postinstall": "npm --prefix api install --omit=dev --no-audit --no-fund"
   },
   "devDependencies": {
     "@vitejs/plugin-basic-ssl": "^2.3.0",

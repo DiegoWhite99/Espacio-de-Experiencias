@@ -52,15 +52,20 @@ Para que Diver suene igual en todos los celulares (muchos Android solo traen voz
 2. Ejecuta `npm run voz` (necesita `ffmpeg`). Genera `public/audio/voz/*.mp3` y su `manifest.json`; solo vuelve a grabar las frases que cambiaron.
 3. Publica como siempre.
 
-## Recibir las respuestas
+## Recibir las respuestas (PostgreSQL)
 
-Por defecto está en **modo demo** (`tipo: 'local'`): las respuestas quedan solo en el celular del visitante. Para recibirlas en una hoja de Google, sigue [integraciones/google-sheets/README.md](integraciones/google-sheets/README.md) (unos 5 minutos, gratis).
+Las respuestas se guardan en una base de datos **PostgreSQL** a través de una pequeña API (carpeta [`api/`](api/README.md)). Mientras la API no tenga dirección pública, el sitio publicado funciona en **modo demo** (las respuestas quedan solo en el celular del visitante).
+
+Si el celular pierde la conexión al enviar, la respuesta queda guardada en él y se envía sola después, sin duplicarse.
+
+Alternativa sin servidor: una hoja de Google, ver [integraciones/google-sheets/README.md](integraciones/google-sheets/README.md).
 
 ## Trabajar en el computador
 
 ```bash
 npm install
-npm run dev
+npm run dev        # la página
+npm run api        # la API de respuestas (necesita api/.env con tu PostgreSQL)
 ```
 
 El servidor de desarrollo usa **HTTPS** y queda disponible en la red local (por ejemplo `https://192.168.x.x:5173`). Eso es necesario porque **el reconocimiento de voz en Android (Chrome) solo funciona con HTTPS**. El certificado es autofirmado: en el celular toca *Configuración avanzada → Continuar*. Si no necesitas HTTPS: `SIN_HTTPS=1 npm run dev`.
@@ -89,7 +94,8 @@ src/scene/RobotsLab.js     Develery y Bang en 3D (hechos a partir de sus fotos)
 src/scene/RobotEjemplo.js  Robot de ejemplo para robots nuevos sin modelo
 src/ui/voz.js              Voz de Diver (audios pregrabados o navegador) y reconocimiento de voz
 src/ui/encuesta.js         Las tres preguntas por voz
-src/ui/envio.js            Envío de respuestas (demo, Google Sheets o API)
+src/ui/envio.js            Envío de respuestas (PostgreSQL, Google Sheets o demo) y reintentos sin conexión
+api/                       API que guarda las respuestas en PostgreSQL
 public/img/                Imágenes de Diver optimizadas para web
 public/assets/robots/      Imágenes o modelos de los robots
 public/audio/voz/          Voz pregrabada de Diver
