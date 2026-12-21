@@ -6,3 +6,4 @@ dist/
 .env
 .env.*
 .cache/
+!.env.example
