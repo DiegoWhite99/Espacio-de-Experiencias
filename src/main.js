@@ -54,6 +54,25 @@ const robots = PROYECTOS.map((p, i) => {
   $('.robot__subtitulo', nodo).textContent = p.subtitulo || '';
   $('.robot__descripcion', nodo).textContent = p.descripcion;
   $('.etiquetas', nodo).replaceChildren(...(p.etiquetas || []).map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  if (p.modos?.length) {
+    const modos = $('.modos', nodo);
+    modos.hidden = false;
+    modos.replaceChildren(
+      ...p.modos.map((m) => {
+        const li = document.createElement('li');
+        li.style.setProperty('--color-modo', m.color || p.color);
+        li.append(Object.assign(document.createElement('strong'), { textContent: m.nombre }), Object.assign(document.createElement('span'), { textContent: m.detalle }));
+        return li;
+      }),
+    );
+  }
+  if (p.foto) {
+    const boton = $('.robot__foto', nodo);
+    boton.hidden = false;
+    $('img', boton).src = p.foto.replace(/(\.\w+)$/, '-mini$1');
+    boton.setAttribute('aria-label', `Ver foto de ${p.nombre}`);
+    boton.addEventListener('click', () => verFoto(p));
+  }
   $('.robot__opinar', nodo).addEventListener('click', () => irAPreguntas(p));
   $('.robot__escuchar', nodo).addEventListener('click', () => alternarEscuchar(i));
   ui.pista.insertBefore(nodo, preguntasDiapo);
@@ -436,6 +455,20 @@ ui.btnComenzar.addEventListener('click', () => {
   diver?.saludar();
   secuenciaSaludo();
 });
+
+// ---------------------------------------------------------------
+//  Foto real del robot
+// ---------------------------------------------------------------
+const dialogoFoto = $('#foto-dialogo');
+function verFoto(p) {
+  $('img', dialogoFoto).src = p.foto;
+  $('img', dialogoFoto).alt = `Foto de ${p.nombre}`;
+  $('.foto-dialogo__pie', dialogoFoto).textContent = p.nombre;
+  dialogoFoto.showModal();
+}
+$('.foto-dialogo__cerrar', dialogoFoto).addEventListener('click', () => dialogoFoto.close());
+// Tocar fuera de la foto la cierra
+dialogoFoto.addEventListener('click', (e) => e.target === dialogoFoto && dialogoFoto.close());
 
 // ---------------------------------------------------------------
 //  Avisos breves

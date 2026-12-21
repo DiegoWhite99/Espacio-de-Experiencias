@@ -9,7 +9,10 @@ Presentación interactiva donde **Diver**, el agente de Divergency IA, recibe a 
 
 - **Diapositivas**: bienvenida → una por cada robot → «Tu opinión». Se pasan deslizando el dedo, con las flechas o con los puntos (en computador también con el teclado).
 - **Diver en 3D**, modelado a partir de su imagen oficial (`src/img/diver.jpeg`), es el presentador: saluda, parpadea, habla moviendo la boca al ritmo de su voz, viaja de un lado a otro de la pantalla y señala cada robot mientras lo presenta.
-- **Robots en 3D** que giran solos y se pueden girar arrastrando con el dedo.
+- **Robots en 3D** que giran solos y se pueden girar arrastrando con el dedo:
+  - **Develery**, robot de entregas con rutas autónomas: lleva bebidas y muestra el pulso de su sensor de navegación.
+  - **Bang**, robot agéntico multiservicio: su pantalla cambia entre **BANG** (metodologías ágiles), **Harmonía** (psicología) y **Santa-CUN** (modo Navidad, con gorro).
+- **Foto real** de cada robot con el botón «Ver foto».
 - **Voz de Diver**: voz masculina pregrabada (ver «La voz de Diver»). Si faltan los audios, usa la voz del navegador, eligiendo una masculina cuando existe.
 - **Tres preguntas por voz**, visibles en pantalla: Diver las hace en voz alta y el visitante responde hablando (reconocimiento de voz del navegador). **No se piden datos personales**: las respuestas son anónimas y van asociadas al robot. Si el navegador no tiene micrófono o reconocimiento de voz, aparece una caja para escribir.
 - **Pensado para celular**: vertical y horizontal, pantallas pequeñas, áreas seguras del iPhone, y calidad gráfica que se ajusta sola en equipos lentos.
@@ -24,7 +27,9 @@ Todo está en **`src/config.js`**:
 | Lo que dice Diver al entrar | `SITE.saludo` |
 | Otras frases de Diver | `src/guion.js` |
 | Nombre, descripción, etiquetas y color de cada robot | `PROYECTOS` |
-| Imagen o modelo 3D de cada robot | `imagen` / `modelo` (archivos en `public/assets/robots/`) |
+| Cómo se ve cada robot en 3D | `figura` (Develery y Bang, hechos a mano en `src/scene/RobotsLab.js`), `modelo` (GLB) o `imagen` |
+| Foto real («Ver foto») | `foto` (archivos en `public/img/robots/`) |
+| Funciones o agentes (p. ej. los modos de Bang) | `modos` |
 | Las tres preguntas | `PREGUNTAS` |
 | A dónde llegan las respuestas | `CAPTURA` (ver abajo) |
 
@@ -80,7 +85,8 @@ src/main.js                Diapositivas, navegación y Diver presentador
 src/scene/Visor3D.js       Un solo lienzo 3D que dibuja cada modelo en su lugar de la página
 src/scene/vistas.js        Vista de Diver y vista giratoria de cada robot
 src/scene/Diver.js         Diver en 3D
-src/scene/RobotEjemplo.js  Robots de ejemplo mientras llegan los modelos reales
+src/scene/RobotsLab.js     Develery y Bang en 3D (hechos a partir de sus fotos)
+src/scene/RobotEjemplo.js  Robot de ejemplo para robots nuevos sin modelo
 src/ui/voz.js              Voz de Diver (audios pregrabados o navegador) y reconocimiento de voz
 src/ui/encuesta.js         Las tres preguntas por voz
 src/ui/envio.js            Envío de respuestas (demo, Google Sheets o API)

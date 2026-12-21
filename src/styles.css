@@ -328,6 +328,36 @@ body:not(.sin-iniciar) .bienvenida__nota { display: none; }
   z-index: 2;
   margin: 0 0 -4px -2px;
 }
+.robot__foto {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--azul-oscuro);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(36, 62, 104, 0.12);
+}
+.robot__foto img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.modos { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.modos li { display: flex; flex-direction: column; gap: 1px; padding: 7px 12px 7px 14px; border-radius: 12px; background: #fff; border-left: 4px solid var(--color-modo); box-shadow: 0 2px 8px rgba(36, 62, 104, 0.06); }
+.modos strong { font-size: 0.9rem; color: var(--color-modo); }
+.modos span { font-size: 0.84rem; color: var(--suave); line-height: 1.35; }
+
+.foto-dialogo { width: min(94vw, 760px); max-height: 92dvh; padding: 0; border: 0; border-radius: 22px; background: #0f1724; color: #fff; overflow: hidden; }
+.foto-dialogo::backdrop { background: rgba(10, 18, 32, 0.78); backdrop-filter: blur(4px); }
+.foto-dialogo[open] { display: flex; flex-direction: column; animation: aparecer 0.25s ease; }
+.foto-dialogo img { display: block; width: 100%; min-height: 0; flex: 1; max-height: calc(92dvh - 46px); object-fit: contain; background: #0f1724; }
+.foto-dialogo__pie { margin: 0; padding: 12px 16px; font-weight: 700; }
+.foto-dialogo__cerrar { position: absolute; top: 10px; right: 10px; }
+
 .robot__info { grid-row: 2; overflow-y: auto; overscroll-behavior: contain; padding: 4px 2px 0; }
 .robot__kicker { color: var(--azul-oscuro); }
 .robot__nombre { margin: 0; font-size: clamp(1.5rem, 6.5vw, 2.4rem); line-height: 1.05; }
@@ -498,6 +528,10 @@ body:not(.sin-iniciar) .bienvenida__nota { display: none; }
   .robot__acciones .btn { min-height: 42px; padding: 0.5em 1em; font-size: 0.92rem; }
   .robot__subtitulo { font-size: 0.88rem; }
   .etiquetas { display: none; }
+  .modos li { padding: 5px 10px; }
+  .modos span { font-size: 0.78rem; }
+  .robot__foto span { display: none; }
+  .robot__foto { padding: 4px; }
   .encuesta { padding: 10px 14px; }
   .encuesta .kicker { display: none; }
   .encuesta__cabecera h2 { font-size: 1.05rem; }

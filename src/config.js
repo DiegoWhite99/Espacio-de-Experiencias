@@ -34,35 +34,46 @@ export const SITE = {
 /**
  * ROBOTS — una diapositiva por cada uno.
  *
- * Cómo se muestra cada robot en 3D:
- *   - modelo: 'assets/robots/robot-1.glb'  → modelo 3D real (formato GLB). Recomendado.
- *   - imagen: 'assets/robots/robot-1.png'  → si solo hay foto (PNG sin fondo, ideal)
- * Si ambos son null se muestra un robot 3D de ejemplo.
- * Los archivos van en: public/assets/robots/
+ * Cómo se muestra cada robot en 3D (se usa la primera opción que exista):
+ *   - modelo: 'assets/robots/robot.glb'  → modelo 3D real (GLB), en public/assets/robots/
+ *   - figura: 'develery' | 'bang'        → modelo hecho a mano en src/scene/RobotsLab.js
+ *   - imagen: 'assets/robots/robot.png'  → foto sin fondo de pie sobre la plataforma
+ *   - (ninguna)                          → robot 3D de ejemplo
+ * foto: foto real que se abre con el botón «Ver foto» (en public/img/robots/).
+ * modos: funciones o agentes del robot (opcional), se muestran como tarjetas.
  */
 export const PROYECTOS = [
   {
-    id: 'robot-1',
-    nombre: 'Robot 1',
-    subtitulo: 'Nombre corto o lema del proyecto',
+    id: 'develery',
+    nombre: 'Develery',
+    subtitulo: 'Robot de entregas con rutas autónomas',
     descripcion:
-      'Aquí va la descripción del primer robot: qué problema resuelve, cómo funciona y qué lo hace especial. Reemplaza este texto en src/config.js.',
-    etiquetas: ['Robótica', 'IA', 'Prototipo'],
+      'Develery es un robot que lleva alimentos y bebidas a donde se necesitan. Tiene un sistema de rutas autónomas: traza su camino y navega solo hasta su destino.',
+    etiquetas: ['Entregas', 'Rutas autónomas', 'Navegación'],
     color: '#36c2ea',
-    imagen: null,
+    figura: 'develery',
+    foto: 'img/robots/develery.webp',
     modelo: null,
+    imagen: null,
     escalaModelo: 1,
   },
   {
-    id: 'robot-2',
-    nombre: 'Robot 2',
-    subtitulo: 'Nombre corto o lema del proyecto',
+    id: 'bang',
+    nombre: 'Bang',
+    subtitulo: 'Robot agéntico multiservicio',
     descripcion:
-      'Aquí va la descripción del segundo robot: qué problema resuelve, cómo funciona y qué lo hace especial. Reemplaza este texto en src/config.js.',
-    etiquetas: ['Robótica', 'Sensores', 'Educación'],
+      'Bang es un robot multiagéntico: según lo que necesites, cambia de agente. Te ayuda con la estrategia de metodologías ágiles, te acompaña como asistente de psicología y en esta novena se pone en modo Navidad.',
+    etiquetas: ['Multiagente', 'Inteligencia artificial'],
+    modos: [
+      { nombre: 'BANG', detalle: 'Estrategia de trabajo ágil: Scrum, Kanban y sprints.', color: '#3f86d8' },
+      { nombre: 'Harmonía', detalle: 'Salud y psicología: bienestar y escucha activa.', color: '#23a89b' },
+      { nombre: 'Santa-CUN', detalle: 'Modo Navidad: historias, villancicos y tradición.', color: '#d23a3a' },
+    ],
     color: '#6b8fe6',
-    imagen: null,
+    figura: 'bang',
+    foto: 'img/robots/bang.webp',
     modelo: null,
+    imagen: null,
     escalaModelo: 1,
   },
 ];

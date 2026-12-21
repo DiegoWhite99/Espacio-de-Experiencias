@@ -106,6 +106,7 @@
           <span class="robot__numero" aria-hidden="true"></span>
           <div class="robot__visor" role="img"></div>
           <p class="robot__pista"><i data-icono="girar"></i> Arrastra para girar</p>
+          <button class="robot__foto" hidden><img alt="" width="34" height="34" /><span>Ver foto</span></button>
         </div>
         <div class="robot__info">
           <p class="kicker robot__kicker"></p>
@@ -113,6 +114,7 @@
           <p class="robot__subtitulo"></p>
           <ul class="etiquetas"></ul>
           <p class="robot__descripcion"></p>
+          <ul class="modos" hidden></ul>
           <div class="robot__acciones">
             <button class="btn btn--primario robot__opinar"><i data-icono="microfono"></i>Opinar con mi voz</button>
             <button class="btn btn--secundario robot__escuchar"><i data-icono="sonido"></i><span>Escuchar</span></button>
@@ -137,6 +139,13 @@
     </nav>
 
     <div id="aviso" class="aviso" role="status" hidden></div>
+
+    <!-- Foto real del robot -->
+    <dialog id="foto-dialogo" class="foto-dialogo" aria-label="Foto del robot">
+      <img alt="" />
+      <p class="foto-dialogo__pie"></p>
+      <button class="btn-icono foto-dialogo__cerrar" aria-label="Cerrar foto"><i data-icono="cerrar"></i></button>
+    </dialog>
 
     <noscript>Activa JavaScript para entrar al Espacio de Experiencias.</noscript>
     <script type="module" src="/src/main.js"></script>

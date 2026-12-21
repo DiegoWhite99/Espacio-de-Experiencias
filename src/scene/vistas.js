@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Diver } from './Diver.js';
 import { crearRobotEjemplo } from './RobotEjemplo.js';
+import { FIGURAS } from './RobotsLab.js';
 import { iluminar, distanciaParaEncuadrar } from './Visor3D.js';
 import { texturaRadial } from './texturas.js';
 
@@ -91,6 +92,7 @@ export function crearVistaRobot(visor, elemento, proyecto, indice, opciones = {}
   let arrastrando = false;
   let ultimoX = 0;
   let ultimoToque = -10;
+  let tiempoActual = 0; // mismo reloj que la animación
   elemento.addEventListener('pointerdown', (e) => {
     arrastrando = true;
     ultimoX = e.clientX;
@@ -104,7 +106,7 @@ export function crearVistaRobot(visor, elemento, proyecto, indice, opciones = {}
     ultimoX = e.clientX;
     velocidad = dx * 0.012;
     giro += velocidad;
-    ultimoToque = performance.now() / 1000;
+    ultimoToque = tiempoActual;
     e.stopPropagation();
   });
   const soltar = (e) => {
@@ -114,18 +116,26 @@ export function crearVistaRobot(visor, elemento, proyecto, indice, opciones = {}
   elemento.addEventListener('pointerup', soltar);
   elemento.addEventListener('pointercancel', soltar);
 
+  let cajaFija = null; // medidas que da el modelo (si cambia de forma, p. ej. el gorro de Bang)
   function medir() {
+    if (cajaFija) {
+      medidas.medioAncho = Math.max(0.42, cajaFija.medioAncho) * 1.05;
+      medidas.medioAlto = ((cajaFija.alto + 0.09) / 2) * 1.06;
+      objetivo.y = medidas.medioAlto * 0.94;
+      return;
+    }
     const caja = new THREE.Box3().setFromObject(contenido);
     const tam = caja.getSize(new THREE.Vector3());
     // al girar, el ancho visible máximo es la diagonal en planta
     medidas.medioAncho = Math.max(0.42, Math.hypot(tam.x, tam.z) / 2) * 1.05; // la plataforma mide 0.36 de radio
-    medidas.medioAlto = Math.max(0.3, (caja.max.y + 0.05) / 2) * 1.06;
+    medidas.medioAlto = Math.max(0.3, (caja.max.y + 0.05) / 2) * 1.12; // margen: la cámara mira un poco desde arriba
     objetivo.y = medidas.medioAlto * 0.94;
   }
 
   async function cargar() {
     try {
       if (proyecto.modelo) await cargarModelo(proyecto.modelo);
+      else if (FIGURAS[proyecto.figura]) usarFigura(FIGURAS[proyecto.figura]);
       else if (proyecto.imagen) await cargarImagen(proyecto.imagen);
       else usarEjemplo();
     } catch (err) {
@@ -134,6 +144,15 @@ export function crearVistaRobot(visor, elemento, proyecto, indice, opciones = {}
       usarEjemplo();
     }
     medir();
+  }
+
+  /** Robot del laboratorio modelado en 3D (RobotsLab.js). */
+  function usarFigura(crear) {
+    const robot = crear();
+    contenido.add(robot.grupo);
+    if (robot.piso) escena.add(robot.piso);
+    animar = robot.update;
+    cajaFija = robot.caja || null;
   }
 
   function usarEjemplo() {
@@ -183,6 +202,7 @@ export function crearVistaRobot(visor, elemento, proyecto, indice, opciones = {}
     escena,
     camara,
     actualizar(t, dt, ancho, alto) {
+      tiempoActual = t;
       const quieto = !arrastrando && t - ultimoToque > 2.5;
       if (!arrastrando) {
         velocidad *= Math.exp(-dt * 3);
