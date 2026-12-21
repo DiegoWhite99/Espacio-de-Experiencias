@@ -1,7 +1,7 @@
 /**
  * ============================================================
  *  CONFIGURACIÓN DEL ESPACIO DE EXPERIENCIAS
- *  Edita este archivo para cambiar textos, proyectos y el formulario.
+ *  Edita este archivo para cambiar textos, proyectos y las preguntas por voz.
  *  No necesitas tocar nada más para actualizar el contenido.
  * ============================================================
  */
@@ -18,8 +18,8 @@ export const SITE = {
     'Te invito a conocer los robots que hemos desarrollado. ¿Vamos?',
   ],
 
-  // Lo que dice Diver cuando alguien envía el formulario.
-  agradecimiento: '¡Gracias por participar! Tu mensaje ya llegó al laboratorio.',
+  // Lo que dice Diver al terminar las tres preguntas.
+  agradecimiento: '¡Gracias por tus respuestas! Ya llegaron al laboratorio.',
 
   // Voz de Diver (síntesis de voz del navegador).
   voz: {
@@ -48,7 +48,7 @@ export const PROYECTOS = [
     descripcion:
       'Aquí va la descripción del primer robot: qué problema resuelve, cómo funciona y qué lo hace especial. Reemplaza este texto en src/config.js.',
     etiquetas: ['Robótica', 'IA', 'Prototipo'],
-    color: '#38e1ff', // color de acento de la vitrina
+    color: '#36c2ea', // color de acento de la vitrina
     imagen: null,
     modelo: null,
     escalaModelo: 1, // ajusta si el modelo GLB se ve muy grande o pequeño
@@ -60,7 +60,7 @@ export const PROYECTOS = [
     descripcion:
       'Aquí va la descripción del segundo robot: qué problema resuelve, cómo funciona y qué lo hace especial. Reemplaza este texto en src/config.js.',
     etiquetas: ['Robótica', 'Sensores', 'Educación'],
-    color: '#b26bff',
+    color: '#6b8fe6',
     imagen: null,
     modelo: null,
     escalaModelo: 1,
@@ -68,17 +68,26 @@ export const PROYECTOS = [
 ];
 
 /**
- * FORMULARIO DE PARTICIPACIÓN
- *
+ * PREGUNTAS POR VOZ
+ * Diver hace estas preguntas en voz alta, se muestran en pantalla y el
+ * visitante responde hablando. Las respuestas son anónimas y quedan
+ * asociadas al robot que se está viendo.
+ */
+export const PREGUNTAS = [
+  '¿Cómo te parece el robot?',
+  '¿En qué contextos ves este robot?',
+  '¿Tú comprarías un robot para tu día a día?',
+];
+
+/**
+ * A DÓNDE LLEGAN LAS RESPUESTAS
  * tipo:
  *   'local'          → modo demo: guarda en el navegador (no envía a ningún lado)
  *   'google-script'  → envía a una Google Sheet mediante Apps Script
  *                      (ver integraciones/google-sheets/README.md)
- *   'json'           → POST JSON a cualquier endpoint (Formspree, API propia…)
+ *   'json'           → POST JSON a cualquier endpoint (API propia, etc.)
  */
-export const FORMULARIO = {
+export const CAPTURA = {
   tipo: 'local',
   endpoint: '',
-  textoAutorizacion:
-    'Autorizo a Divergency IA a tratar mis datos personales para fines académicos y de contacto, conforme a la Ley 1581 de 2012.',
 };

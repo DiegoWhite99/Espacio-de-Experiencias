@@ -56,6 +56,7 @@ export class Diver {
     this.escalaObjetivo = 1;
     this.puntero = new THREE.Vector2();
     this.hablando = false;
+    this.escuchando = false;
     this.presentando = 0; // -1 izquierda, 1 derecha, 0 nada (lado de la vitrina, visto desde Diver)
     this.tSaludo = 0;
     this.tCelebrar = 0;
@@ -460,7 +461,8 @@ export class Diver {
     this.cuello.rotation.y = amortiguar(this.cuello.rotation.y, giroCabeza, 5, dt);
     const asentir = this.hablando ? Math.sin(t * 5.5) * 0.035 : 0;
     this.cuello.rotation.x = amortiguar(this.cuello.rotation.x, -this.puntero.y * 0.18 + asentir + 0.04, 5, dt);
-    this.cuello.rotation.z = amortiguar(this.cuello.rotation.z, Math.sin(t * 0.7) * 0.05, 3, dt);
+    // Al escuchar, inclina la cabeza como prestando atención
+    this.cuello.rotation.z = amortiguar(this.cuello.rotation.z, this.escuchando ? 0.2 : Math.sin(t * 0.7) * 0.05, this.escuchando ? 5 : 3, dt);
 
     // ---- Ojos: parpadeo y ojos felices ----
     this.proximoParpadeo -= dt;
@@ -484,7 +486,8 @@ export class Diver {
 
     // ---- Luces ----
     const pulso = 0.5 + Math.sin(t * 3) * 0.5;
-    this.puntaAntena.material.color.setHSL(0.53, 1, this.hablando ? 0.82 : 0.66 + pulso * 0.12);
+    const pulsoEscucha = this.escuchando ? 0.5 + Math.sin(t * 9) * 0.5 : 0;
+    this.puntaAntena.material.color.setHSL(this.escuchando ? 0.98 : 0.53, 1, this.hablando ? 0.82 : this.escuchando ? 0.55 + pulsoEscucha * 0.2 : 0.66 + pulso * 0.12);
     this.nucleo.scale.setScalar(0.94 + pulso * 0.08);
 
     // ---- Brazos ----

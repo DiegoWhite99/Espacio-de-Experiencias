@@ -106,73 +106,91 @@ export function hablar(texto) {
 }
 
 /* ==========================================================
- *  2) EL VISITANTE HABLA — dictado por voz
+ *  2) EL VISITANTE HABLA — reconocimiento de voz
  *  Requiere HTTPS (GitHub Pages lo tiene). En Android usa el
  *  reconocimiento de Google; en iPhone, el de Safari.
  * ========================================================== */
 
 const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+const esAndroid = /android/i.test(navigator.userAgent);
+let escuchaActual = null;
 
-export function estadoDictado() {
+export function estadoEscucha() {
   if (!Reconocimiento) return 'no-soportado';
   if (!window.isSecureContext) return 'requiere-https';
   return 'disponible';
 }
 
 /**
- * @param {{ alTexto:(texto:string, final:boolean)=>void, alEstado:(estado:string)=>void, alError:(codigo:string)=>void }} cb
+ * Escucha una respuesta del visitante.
+ * @param {{ largo?: boolean, alParcial?: (texto: string) => void }} opciones
+ *   largo: respuestas extensas (opinión): espera pausas más largas.
+ * @returns {Promise<{ texto?: string, error?: string }>}
  */
-export function crearDictado({ alTexto, alEstado, alError }) {
-  if (estadoDictado() !== 'disponible') return null;
-  const esAndroid = /android/i.test(navigator.userAgent);
-  let rec = null;
-  let escuchando = false;
-  let base = '';
+export function escuchar({ largo = false, alParcial } = {}) {
+  return new Promise((resolve) => {
+    const estado = estadoEscucha();
+    if (estado !== 'disponible') return resolve({ error: estado });
+    detener(); // Diver no habla mientras escucha
 
-  function iniciar(textoActual = '') {
-    if (escuchando) return;
-    detener(); // que Diver no hable mientras el visitante dicta
-    base = textoActual.trim() ? textoActual.trim() + ' ' : '';
-    rec = new Reconocimiento();
+    const rec = new Reconocimiento();
     rec.lang = SITE.voz.idioma;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
-    // En Android el modo continuo duplica resultados: se usa por frases
-    rec.continuous = !esAndroid;
+    // En Android el modo continuo duplica resultados; allí cada escucha termina en la primera pausa
+    rec.continuous = largo && !esAndroid;
 
-    rec.onstart = () => {
-      escuchando = true;
-      alEstado('escuchando');
+    let finales = '';
+    let provisional = '';
+    let error = null;
+    let terminado = false;
+    let silencio = null;
+    const limite = setTimeout(() => rec.stop(), largo ? 45000 : 15000);
+    const reiniciarSilencio = () => {
+      clearTimeout(silencio);
+      if (rec.continuous) silencio = setTimeout(() => rec.stop(), 2800);
     };
+
     rec.onresult = (e) => {
-      let finales = '';
-      let provisional = '';
+      finales = '';
+      provisional = '';
       for (let i = 0; i < e.results.length; i++) {
         const r = e.results[i];
         if (r.isFinal) finales += r[0].transcript + ' ';
         else provisional += r[0].transcript;
       }
-      let texto = (base + finales + provisional).replace(/\s+/g, ' ').trimStart();
-      texto = texto.charAt(0).toUpperCase() + texto.slice(1);
-      alTexto(texto, !provisional);
+      alParcial?.((finales + provisional).replace(/\s+/g, ' ').trim());
+      reiniciarSilencio();
     };
-    rec.onerror = (e) => alError(e.error || 'desconocido');
+    rec.onerror = (e) => (error = e.error || 'desconocido');
     rec.onend = () => {
-      escuchando = false;
-      alEstado('inactivo');
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(limite);
+      clearTimeout(silencio);
+      escuchaActual = null;
+      const texto = (finales || provisional).replace(/\s+/g, ' ').trim();
+      resolve(texto ? { texto } : { error: error || 'no-speech' });
     };
+
+    escuchaActual = rec;
     try {
       rec.start();
     } catch {
-      alError('inicio');
+      terminado = true;
+      clearTimeout(limite);
+      escuchaActual = null;
+      resolve({ error: 'inicio' });
     }
-  }
+  });
+}
 
-  return {
-    iniciar,
-    detener: () => rec?.stop(),
-    get escuchando() {
-      return escuchando;
-    },
-  };
+/** Termina la escucha actual y entrega lo que se alcanzó a oír. */
+export function terminarEscucha() {
+  escuchaActual?.stop();
+}
+
+/** Cancela la escucha actual sin resultado. */
+export function cancelarEscucha() {
+  escuchaActual?.abort();
 }

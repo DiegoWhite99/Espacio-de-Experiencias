@@ -54,7 +54,7 @@
       </button>
       <div class="barra__acciones">
         <button id="btn-sonido" class="btn-icono" aria-pressed="false" aria-label="Silenciar a Diver"><i data-icono="sonido"></i></button>
-        <button id="btn-participar" class="btn btn--primario btn--chico"><i data-icono="mensaje"></i><span>Participar</span></button>
+        <button id="btn-participar" class="btn btn--primario btn--chico" aria-label="Responder las preguntas con mi voz"><i data-icono="microfono"></i><span>Opinar</span></button>
       </div>
     </header>
 
@@ -80,7 +80,7 @@
       <p id="panel-descripcion" class="panel__descripcion"></p>
       <button id="panel-mas" class="panel__mas" aria-expanded="false" aria-controls="panel-descripcion">Leer más</button>
       <div class="panel__acciones">
-        <button id="panel-participar" class="btn btn--primario"><i data-icono="mensaje"></i><span class="txt-largo">Opinar sobre este robot</span><span class="txt-corto">Opinar</span></button>
+        <button id="panel-participar" class="btn btn--primario"><i data-icono="microfono"></i><span class="txt-largo">Opinar con mi voz</span><span class="txt-corto">Opinar con voz</span></button>
         <button id="panel-escuchar" class="btn btn--secundario"><i data-icono="sonido"></i><span>Escuchar</span></button>
       </div>
     </aside>
@@ -95,65 +95,45 @@
 
     <div id="aviso" class="aviso" role="status" hidden></div>
 
-    <!-- ============ CAJA DE PARTICIPACIÓN ============ -->
-    <div id="modal" class="modal" hidden>
-      <div class="modal__fondo" data-cerrar></div>
-      <div class="modal__caja" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" tabindex="-1">
-        <button class="btn-icono modal__cerrar" data-cerrar aria-label="Cerrar"><i data-icono="cerrar"></i></button>
-
-        <div id="form-vista">
-          <div class="modal__cabecera">
-            <img src="/img/diver-avatar.webp" alt="" width="56" height="56" />
-            <div>
-              <p class="kicker">Participa</p>
-              <h2 id="modal-titulo">Cuéntale a <span data-texto="agente">Diver</span></h2>
-            </div>
-          </div>
-          <p class="modal__intro">Escribe o habla: ¿qué te pareció?, ¿qué idea tienes para nuestros robots?</p>
-          <p id="modo-demo" class="aviso-demo" hidden>Modo demo: los mensajes se guardan solo en este dispositivo.</p>
-
-          <form id="formulario" novalidate>
-            <label class="campo">
-              <span>Tu nombre</span>
-              <input name="nombre" autocomplete="name" maxlength="80" required />
-            </label>
-            <label class="campo">
-              <span>Correo <em>(opcional)</em></span>
-              <input name="correo" type="email" inputmode="email" autocomplete="email" maxlength="120" />
-            </label>
-            <label class="campo">
-              <span>¿Sobre qué proyecto?</span>
-              <select name="proyecto"></select>
-            </label>
-            <div class="campo">
-              <div class="campo__cabecera">
-                <label for="mensaje">Tu mensaje</label>
-                <span id="dictado-estado" class="dictado-estado" aria-live="polite"></span>
-              </div>
-              <div class="mensaje">
-                <textarea id="mensaje" name="mensaje" rows="4" maxlength="1500" required placeholder="Escribe aquí o toca el micrófono para hablar…" aria-describedby="ayuda-mensaje"></textarea>
-                <button type="button" id="btn-microfono" class="microfono" aria-pressed="false" aria-label="Hablar para dictar"><i data-icono="microfono"></i></button>
-              </div>
-              <small id="ayuda-mensaje" class="ayuda">Toca el micrófono, habla y Diver escribirá por ti.</small>
-            </div>
-            <input type="text" name="sitio_web" class="trampa" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <label class="autoriza">
-              <input type="checkbox" name="autoriza" required />
-              <span id="texto-autorizacion"></span>
-            </label>
-            <p id="form-error" class="form-error" role="alert"></p>
-            <button type="submit" id="btn-enviar" class="btn btn--primario btn--ancho"><i data-icono="enviar"></i>Enviar a Diver</button>
-          </form>
+    <!-- ============ TRES PREGUNTAS POR VOZ ============ -->
+    <section id="encuesta" class="encuesta" hidden aria-labelledby="encuesta-titulo">
+      <div class="encuesta__cabecera">
+        <img src="/img/diver-avatar.webp" alt="" width="48" height="48" />
+        <div>
+          <p class="kicker">Responde con tu voz</p>
+          <h2 id="encuesta-titulo">3 preguntas</h2>
         </div>
+        <button id="encuesta-cerrar" class="btn-icono" aria-label="Cerrar las preguntas"><i data-icono="cerrar"></i></button>
+      </div>
+      <p id="encuesta-demo" class="aviso-demo" hidden>Modo demo: las respuestas se guardan solo en este dispositivo.</p>
 
-        <div id="gracias-vista" class="gracias" hidden>
-          <div class="gracias__icono"><i data-icono="check"></i></div>
-          <h2>¡Mensaje recibido!</h2>
-          <p id="gracias-texto"></p>
-          <button class="btn btn--primario" data-cerrar>Seguir explorando</button>
+      <div id="encuesta-elegir" class="encuesta__elegir" hidden>
+        <div id="encuesta-robots" class="chips"></div>
+      </div>
+
+      <ol id="encuesta-preguntas" class="preguntas" aria-live="polite"></ol>
+
+      <div id="encuesta-control" class="encuesta__control">
+        <button id="encuesta-mic" class="mic-grande" data-estado="hablando" aria-label="Micrófono"><i data-icono="microfono"></i></button>
+        <p id="encuesta-estado" class="encuesta__estado" aria-live="polite"></p>
+        <button id="encuesta-saltar" class="enlace encuesta__saltar" hidden>Saltar esta pregunta</button>
+        <form id="encuesta-texto" class="encuesta__texto" hidden>
+          <input name="respuesta" autocomplete="off" maxlength="600" placeholder="Escribe tu respuesta…" aria-label="Escribe tu respuesta" />
+          <button class="btn btn--primario btn--chico" aria-label="Enviar respuesta"><i data-icono="enviar"></i></button>
+        </form>
+      </div>
+
+      <div id="encuesta-fin" class="encuesta__fin" hidden>
+        <div class="encuesta__fin-icono"><i data-icono="check"></i></div>
+        <p id="encuesta-fin-texto"></p>
+        <div class="encuesta__fin-acciones">
+          <button id="encuesta-reintentar" class="btn btn--primario" hidden>Reintentar</button>
+          <button id="encuesta-otro" class="btn btn--primario">Opinar sobre otro robot</button>
+          <button id="encuesta-listo" class="btn btn--secundario">Seguir explorando</button>
         </div>
       </div>
-    </div>
+      <p class="encuesta__nota">Tus respuestas son anónimas.</p>
+    </section>
 
     <noscript>Activa JavaScript para entrar al Espacio de Experiencias.</noscript>
     <script type="module" src="/src/main.js"></script>
