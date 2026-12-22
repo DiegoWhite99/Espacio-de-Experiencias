@@ -21,6 +21,7 @@ export default defineConfig({
       input: {
         main: ruta('./index.html'),
         qr: ruta('./qr.html'),
+        respuestas: ruta('./respuestas.html'),
       },
     },
   },

@@ -100,6 +100,6 @@ export const PREGUNTAS = [
  *   'local'          → modo demo: guarda solo en el navegador
  */
 export const CAPTURA = {
-  tipo: 'postgres',
-  endpoint: '',
+  tipo: 'google-script',
+  endpoint: 'https://script.google.com/macros/s/AKfycby_IBCGJ1kjtKL9_wVKEWmG80eJ_sRBIS4qYKIbkYdm2SZ4oRNh04H4YKGjELLpHu-04A/exec',
 };

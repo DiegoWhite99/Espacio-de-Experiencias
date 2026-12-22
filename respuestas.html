@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Respuestas · Espacio de Experiencias</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="cabecera">
+      <p class="marca">Divergency IA · Espacio de Experiencias</p>
+      <h1>Respuestas guardadas en este celular</h1>
+      <p id="resumen" class="resumen"></p>
+      <div class="botones">
+        <button id="btn-excel" type="button">Descargar Excel (CSV)</button>
+        <button id="btn-json" type="button">Descargar JSON</button>
+        <a class="volver" href="./">Volver a la presentación</a>
+      </div>
+      <p class="nota">Las respuestas quedan en el navegador de este celular. No borres los datos del navegador hasta descargarlas.</p>
+    </header>
+    <main id="lista" class="lista"></main>
+    <script type="module" src="/src/respuestas.js"></script>
+  </body>
+</html>

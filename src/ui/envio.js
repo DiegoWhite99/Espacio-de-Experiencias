@@ -9,7 +9,9 @@ import { esperar } from './dom.js';
  */
 
 const PENDIENTES = 'divergency-pendientes';
-const DEMO = 'divergency-respuestas';
+// Copia de TODAS las respuestas en este celular (se ven y descargan en respuestas.html)
+export const COPIA = 'divergency-respuestas';
+const MAX_COPIA = 5000;
 
 /** URL a la que se envían las respuestas ('' = modo demo). */
 function destino() {
@@ -36,7 +38,20 @@ const leer = (clave) => {
     return [];
   }
 };
-const escribir = (clave, lista) => localStorage.setItem(clave, JSON.stringify(lista.slice(-50)));
+const escribir = (clave, lista, max = 50) => localStorage.setItem(clave, JSON.stringify(lista.slice(-max)));
+
+/** Guarda (o actualiza, si es un reintento) la respuesta en la copia del celular. */
+function guardarCopia(datos) {
+  try {
+    const lista = leer(COPIA).filter((d) => d.id !== datos.id);
+    lista.push(datos);
+    escribir(COPIA, lista, MAX_COPIA);
+    return lista.length;
+  } catch (err) {
+    console.error('[Respuestas] No se pudo guardar la copia en el celular', err);
+    return 0;
+  }
+}
 
 async function enviarUna(url, datos) {
   const control = new AbortController();
@@ -65,11 +80,9 @@ async function enviarUna(url, datos) {
 export async function enviarRespuestas(datos) {
   datos.id ??= idUnico();
   const url = destino();
+  const total = guardarCopia(datos);
   if (!url) {
-    const guardadas = leer(DEMO);
-    guardadas.push(datos);
-    escribir(DEMO, guardadas);
-    console.info(`[Respuestas] Modo demo: guardado solo en este navegador (${guardadas.length} en total).`, datos);
+    console.info(`[Respuestas] Guardado en este celular (${total} en total).`, datos);
     await esperar(600);
     return;
   }
