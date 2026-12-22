@@ -176,10 +176,12 @@ function sintetizar(texto, miTurno) {
     .filter(Boolean);
   return new Promise((resolve) => {
     let terminado = false;
+    let arranco = false;
     const fin = () => {
       if (terminado) return;
       terminado = true;
       clearTimeout(seguro);
+      clearTimeout(sinArranque);
       if (miTurno === turno) {
         hablandoSintesis = false;
         notificar(false);
@@ -188,6 +190,12 @@ function sintetizar(texto, miTurno) {
     };
     // Algunos Android no disparan 'end': tiempo máximo estimado
     const seguro = setTimeout(fin, 2500 + texto.length * 95);
+    // Si la voz del celular no arranca en 2 s, no se espera: se sigue sin voz
+    const sinArranque = setTimeout(() => {
+      if (arranco) return;
+      synth.cancel();
+      fin();
+    }, 2000);
     partes.forEach((parte, i) => {
       const u = new SpeechSynthesisUtterance(parte);
       u.lang = vozNavegador?.lang || SITE.voz.idioma;
@@ -195,6 +203,7 @@ function sintetizar(texto, miTurno) {
       u.pitch = SITE.voz.tono;
       u.rate = SITE.voz.velocidad;
       u.onstart = () => {
+        arranco = true;
         if (miTurno !== turno) return;
         hablandoSintesis = true;
         notificar(true);

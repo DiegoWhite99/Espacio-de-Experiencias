@@ -1,6 +1,6 @@
 import './styles.css';
 import { SITE, PROYECTOS } from './config.js';
-import { FRASES, presentacionRobot } from './guion.js';
+import { FRASES, presentacionRobot, todasLasFrases } from './guion.js';
 import { $, $$, esperar, icono, mostrar, ocultar, pintarIconos, movimientoReducido } from './ui/dom.js';
 import * as voz from './ui/voz.js';
 import { iniciarEncuesta } from './ui/encuesta.js';
@@ -442,7 +442,8 @@ posicionarDiver(true);
 requestAnimationFrame(() => posicionarDiver(true));
 document.fonts?.ready.then(() => posicionarDiver(true));
 
-Promise.all([arrancar3D(), voz.cargarVoces()]).then(() => {
+// «Comenzar» se activa con la voz lista; el 3D puede terminar de cargar después (máx. 5 s de espera)
+Promise.all([Promise.race([arrancar3D(), esperar(5000)]), voz.cargarVoces()]).then(() => {
   ui.btnComenzar.disabled = false;
   $('.btn__texto', ui.btnComenzar).textContent = 'Comenzar';
   ui.btnComenzar.insertAdjacentHTML('afterbegin', icono('play'));
@@ -455,6 +456,8 @@ ui.btnComenzar.addEventListener('click', () => {
   voz.desbloquear(); // el audio solo se activa con un toque del usuario
   despertarServidor();
   voz.precargar([...SITE.saludo, ...PROYECTOS.map(presentacionRobot)]);
+  // El resto de frases (preguntas, etc.) un poco después, para no frenar el saludo
+  setTimeout(() => voz.precargar(todasLasFrases()), 2500);
   iniciado = true;
   document.body.classList.remove('sin-iniciar');
   diver?.saludar();

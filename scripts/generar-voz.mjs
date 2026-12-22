@@ -11,6 +11,8 @@
  *   elevenlabs  (por defecto) la voz más natural. ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID
  *               (una voz masculina latina de la biblioteca de ElevenLabs).
  *   openai      OPENAI_API_KEY (voz «onyx», masculina; se cambia con OPENAI_VOZ).
+ *   edge        gratis y sin clave: voz neuronal es-CO-GonzaloNeural (se cambia con EDGE_VOZ).
+ *               Requiere: python3 -m pip install --user edge-tts
  * Requiere ffmpeg instalado.
  */
 import { spawn } from 'node:child_process';
@@ -64,6 +66,21 @@ const MOTORES = {
       if (!r.ok) throw new Error(`ElevenLabs ${r.status}: ${(await r.text()).slice(0, 300)}`);
       const tmp = path.join(CACHE, 'frase-el.mp3');
       fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+      await aMp3(tmp, destino);
+    },
+  },
+
+  // Voz neuronal de Microsoft Edge: gratis y sin clave (pip install --user edge-tts)
+  edge: {
+    descripcion: () => `Edge · ${process.env.EDGE_VOZ || 'es-CO-GonzaloNeural'}`,
+    async preparar() {
+      await ejecutar('python3', ['-c', 'import edge_tts']).catch(() => {
+        throw new Error('Falta edge-tts: python3 -m pip install --user edge-tts');
+      });
+    },
+    async generar(texto, destino) {
+      const tmp = path.join(CACHE, 'frase-edge.mp3');
+      await ejecutar('python3', ['-m', 'edge_tts', '--voice', process.env.EDGE_VOZ || 'es-CO-GonzaloNeural', '--rate', process.env.EDGE_VELOCIDAD || '+0%', '--text', texto, '--write-media', tmp]);
       await aMp3(tmp, destino);
     },
   },

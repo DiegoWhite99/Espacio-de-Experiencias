@@ -1,5 +1,45 @@
 {
-  "voz": null,
-  "frases": [],
-  "textos": {}
+  "voz": "Edge · es-CO-GonzaloNeural",
+  "frases": [
+    "156fc568",
+    "131441be",
+    "25c09fe9",
+    "57e76e3c",
+    "99b3ebac",
+    "2736c9cd",
+    "040c7547",
+    "82be73a5",
+    "c19503c3",
+    "904b68f5",
+    "4c5c4ca5",
+    "ede5f0b3",
+    "f8a628f1",
+    "70fed875",
+    "63af6e9b",
+    "fc244e04",
+    "fb5c045d",
+    "a0cfb346",
+    "e05437c8"
+  ],
+  "textos": {
+    "156fc568": "¡Hola! Soy Diver, el agente de Divergency IA.",
+    "131441be": "¡En el laboratorio hacemos que las cosas tomen vida!",
+    "25c09fe9": "Te voy a presentar los robots que hemos desarrollado. ¿Vamos?",
+    "57e76e3c": "Te presento a Divelery. Robot de entregas con rutas autónomas. Divelery es un robot que lleva alimentos y bebidas a donde se necesitan. Tiene un sistema de rutas autónomas: traza su camino y navega solo hasta su destino.",
+    "99b3ebac": "Te presento a Bang. Robot agéntico multiservicio. Bang es un robot multiagéntico: según lo que necesites, cambia de agente. Te ayuda con la estrategia de metodologías ágiles, te acompaña como asistente de psicología y en esta novena se pone en modo Navidad.",
+    "2736c9cd": "¡Genial! Hablemos de Divelery. Responde con tu voz cuando el micrófono se ponga rojo.",
+    "040c7547": "¡Genial! Hablemos de Bang. Responde con tu voz cuando el micrófono se ponga rojo.",
+    "82be73a5": "¿Cómo te parece el robot?",
+    "c19503c3": "¿En qué contextos ves este robot?",
+    "904b68f5": "¿Tú comprarías un robot para tu día a día?",
+    "4c5c4ca5": "¿Sobre qué robot quieres opinar? Tócalo en la pantalla.",
+    "ede5f0b3": "No te escuché bien. ¿Me repites?",
+    "f8a628f1": "¿Qué quieres hacer ahora? Puedes ver los robots o darme tu opinión.",
+    "70fed875": "Un momento, estoy guardando tus respuestas.",
+    "63af6e9b": "Uy, no pude enviar tus respuestas. Revisa tu conexión e inténtalo de nuevo.",
+    "fc244e04": "¡Gracias por tus respuestas! Ya llegaron al laboratorio.",
+    "fb5c045d": "¡Ey, eso me hace cosquillas!",
+    "a0cfb346": "¡Hola otra vez! Desliza para conocer los robots.",
+    "e05437c8": "Toca «Opinar» y respóndeme con tu voz."
+  }
 }
