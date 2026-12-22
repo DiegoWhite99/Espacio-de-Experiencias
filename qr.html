@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Código QR · Espacio de Experiencias</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/qr-DODaAVwh.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+    <link rel="stylesheet" crossorigin href="./assets/qr-8XH4cX2a.css">
+  </head>
+  <body>
+    <main class="afiche">
+      <img class="afiche__diver" src="./img/diver-portada.webp" alt="Diver saludando" />
+      <div class="afiche__contenido">
+        <p class="afiche__marca">Divergency IA</p>
+        <h1>Escanea y entra al<br /><span>Espacio de Experiencias</span></h1>
+        <p class="afiche__texto">Diver te mostrará los robots de nuestro laboratorio. ¡Puedes hablarle!</p>
+        <div class="afiche__qr"><canvas id="qr" aria-label="Código QR del Espacio de Experiencias"></canvas></div>
+        <p id="url" class="afiche__url"></p>
+      </div>
+    </main>
+    <section class="controles">
+      <label>Enlace del QR <input id="campo-url" type="url" /></label>
+      <button id="btn-descargar">Descargar PNG</button>
+      <button id="btn-imprimir">Imprimir afiche</button>
+    </section>
+  </body>
+</html>
