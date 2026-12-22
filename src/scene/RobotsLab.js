@@ -23,7 +23,7 @@ function redondeado(g, x, y, w, h, r) {
 }
 
 /* ============================================================
- *  DIVELERY — robot de entregas con rutas autónomas
+ *  DELIVERY — robot de entregas con rutas autónomas
  *  Cuerpo color crema impreso en 3D, borde y chasis negros,
  *  barra de cámaras al frente y ruedas grandes translúcidas.
  * ============================================================ */
@@ -441,7 +441,7 @@ function crearBang() {
   }
   dibujarPantalla(0);
 
-  // Bang es más pequeño que Divelery: se muestra un poco más grande para que luzca en su plataforma
+  // Bang es más pequeño que Delivery: se muestra un poco más grande para que luzca en su plataforma
   const ESCALA = 1.3;
   g.scale.setScalar(ESCALA);
   return { grupo: g, update, caja: { medioAncho: 0.3 * ESCALA, alto: 0.66 * ESCALA } };

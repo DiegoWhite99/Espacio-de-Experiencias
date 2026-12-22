@@ -45,10 +45,10 @@ export const SITE = {
 export const PROYECTOS = [
   {
     id: 'develery',
-    nombre: 'Divelery',
+    nombre: 'Delivery',
     subtitulo: 'Robot de entregas con rutas autónomas',
     descripcion:
-      'Divelery es un robot que lleva alimentos y bebidas a donde se necesitan. Tiene un sistema de rutas autónomas: traza su camino y navega solo hasta su destino.',
+      'Delivery es un robot que lleva alimentos y bebidas a donde se necesitan. Tiene un sistema de rutas autónomas: traza su camino y navega solo hasta su destino.',
     etiquetas: ['Entregas', 'Rutas autónomas', 'Navegación'],
     color: '#36c2ea',
     figura: 'develery',
